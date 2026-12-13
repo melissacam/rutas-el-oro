@@ -7,7 +7,7 @@ Caso de estudio de Programación Móvil. Es una app Ionic + Angular para explora
 ## Estructura
 
 ```
-├── api/    # NestJS 11 + Mongoose 8 (Node 24)
+├── api/    # NestJS 11 + Mongoose 9 (Node 24)
 ├── app/    # Ionic 7.2.0 + Angular 16.2 + Capacitor 8
 └── docs/   # modelo de datos, diagramas Mermaid, openapi.yaml, evidencias
 ```
@@ -17,6 +17,29 @@ Caso de estudio de Programación Móvil. Es una app Ionic + Angular para explora
 - [Modelo de datos y decisiones de consistencia](docs/modelo-datos.md)
 - [Diagramas: ER, estados de Destino, Reserva y Salida, secuencias de la demo](docs/diagramas.md)
 - [Contrato OpenAPI 3](docs/openapi.yaml). También se sirve en `/api/docs` cuando la API corre.
+
+## API (avance de la Fase 2)
+
+```bash
+cd api
+npm install
+cp .env.example .env     # completa MONGODB_URI y JWT_SECRET
+npm run seed             # borra y recrea los datos de demo (idempotente)
+npm run start:dev        # http://localhost:3000/api · Swagger en /api/docs
+npm test                 # e2e con MongoDB en memoria (replica set); no toca Atlas
+```
+
+Cuentas de prueba (contraseña común `RutasElOro2026!`, guardada en la base solo como hash argon2id):
+
+| Correo | Rol |
+|---|---|
+| admin@rutas.ec | ADMIN |
+| operador.a@rutas.ec | OPERADOR (Jambelí, Puerto Bolívar, Zaruma, El Sexmo) |
+| operador.b@rutas.ec | OPERADOR (Magner Turner, Puyango, Arenillas, Buenaventura) |
+| visitante1@rutas.ec | VISITANTE |
+| visitante2@rutas.ec | VISITANTE |
+
+> npm 11 no ejecuta scripts de instalación sin permiso. No hace falta aprobar ninguno: `argon2` trae binarios precompilados y `@scarf/scarf` es telemetría.
 
 ## ¿Por qué MongoDB?
 
@@ -36,5 +59,7 @@ Caso de estudio de Programación Móvil. Es una app Ionic + Angular para explora
 | Angular | 16.2.x (CLI local 16.2.16) |
 | Capacitor | 8.x |
 | NestJS CLI | 11.0.23 |
+| NestJS / Mongoose / driver mongodb | 11.2 / 9.13.4 / 7.9.1 (Mongoose 8 descartado por avisos críticos del driver 6.x) |
+| Jest / mongodb-memory-server | 30 / 12.0.0 |
 | MongoDB Atlas | 8.0 (replica set) |
 | Android | SDK platform 36, build-tools 36; requiere JDK 21 |

@@ -39,6 +39,7 @@ El registro público solo crea `VISITANTE`; operadores y admin vienen de la semi
 | ubicacion | GeoJSON Point | `{ type: 'Point', coordinates: [lng, lat] }` |
 | estado | enum | `BORRADOR` \| `EN_REVISION` \| `PUBLICADO` \| `ARCHIVADO` |
 | historial | subdoc[] | `{ de, a, actorId, fecha, motivo? }` (solo se agrega) |
+| busqueda | string | texto normalizado para el buscador; se recalcula al crear y editar |
 
 - La API expone y recibe `coordenadas: { lat, lng }`. Internamente se guarda en GeoJSON porque el índice `2dsphere` exige el orden `[lng, lat]`.
 - Validación: `lat ∈ [-4.10, -2.95]`, `lng ∈ [-80.50, -79.30]` (caja aproximada de la provincia; incluye el archipiélago de Jambelí y la Isla Santa Clara, ≈ −80.44).
@@ -49,7 +50,7 @@ El registro público solo crea `VISITANTE`; operadores y admin vienen de la semi
 - `{ canton: 1, estado: 1 }` → catálogo filtrado e indicadores
 - `{ estado: 1, categoriaId: 1 }` → catálogo por categoría
 - `{ operadorId: 1, estado: 1 }` → "mis destinos"
-- índice de texto `{ nombre: 'text', descripcion: 'text' }` con `default_language: 'spanish'` → búsqueda
+- Búsqueda: campo `busqueda` (nombre + cantón + descripción en minúsculas y sin tildes, `select: false`) consultado con una expresión regular escapada. Se descartó el índice `$text`: no encuentra palabras incompletas ("Zaru"), y la app busca mientras el usuario escribe (con debounce). Con un catálogo provincial (cientos de destinos), el filtro por `estado` reduce el conjunto antes de aplicar el regex.
 
 ### `salidas`
 | Campo | Tipo | Reglas |
