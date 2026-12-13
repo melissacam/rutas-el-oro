@@ -19,7 +19,13 @@ const PERFIL: Pestana = { tab: 'perfil', texto: 'Perfil', icono: 'perfil' };
 function pestanasDe(rol: Rol | null): Pestana[] {
   switch (rol) {
     case 'VISITANTE':
-      return [EXPLORAR, MAPA, { tab: 'reservas', texto: 'Reservas', icono: 'boleto' }, PERFIL];
+      return [
+        EXPLORAR,
+        MAPA,
+        { tab: 'itinerario', texto: 'Itinerario', icono: 'itinerario' },
+        { tab: 'reservas', texto: 'Reservas', icono: 'boleto' },
+        PERFIL,
+      ];
     case 'OPERADOR':
       return [{ tab: 'panel', texto: 'Destinos', icono: 'hoja' }, EXPLORAR, MAPA, PERFIL];
     case 'ADMIN':

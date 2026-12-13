@@ -304,3 +304,31 @@ export const SALIDAS: SalidaSemilla[] = [
     reservas: [{ visitante: 'v2', cupos: 4, estado: 'ASISTIDA' }],
   },
 ];
+
+// ─────────────────────────── Reseñas ───────────────────────────
+
+export interface ResenaSemilla {
+  salida: string;
+  visitante: 'v1' | 'v2';
+  calificacion: number;
+  texto: string;
+}
+
+/**
+ * Solo visitante2 tiene reseñas sembradas. La reserva ASISTIDA de visitante1 en puyango-a queda
+ * sin reseña a propósito: es la que se usa para demostrar la cola sin conexión.
+ */
+export const RESENAS: ResenaSemilla[] = [
+  {
+    salida: 'puyango-a',
+    visitante: 'v2',
+    calificacion: 5,
+    texto: 'El guía explicó muy bien cómo se formaron los troncos petrificados. Lleven agua y gorra.',
+  },
+  {
+    salida: 'magner-historica',
+    visitante: 'v2',
+    calificacion: 4,
+    texto: 'Recorrido corto pero interesante por la historia minera de Portovelo.',
+  },
+];

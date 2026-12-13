@@ -111,19 +111,37 @@ El registro público solo crea `VISITANTE`; operadores y admin vienen de la semi
 Índice: `{ entidad: 1, entidadId: 1, fecha: -1 }`.
 
 ### Itinerario (solo en el dispositivo)
-El itinerario es personal y debe funcionar sin red, así que **no tiene colección**. Se guarda en el almacenamiento local con el espacio de nombres `u:<userId>:itinerario`. Cada ítem:
+El itinerario es personal y debe funcionar sin red, así que **no tiene colección**. Se guarda en el almacenamiento local (Capacitor Preferences) con la clave `re:<userId>:itinerario`:
 
 ```ts
 {
-  destinoId: string;
-  snapshot: { nombre: string; imagen: string | null; canton: Canton }; // copia para mostrarlo sin red
-  fechaTentativa: string | null; // ISO date
-  orden: number;                 // posición tras ion-reorder
-  actualizadoEn: string;         // ISO; se muestra como "Actualizado: <fecha>"
+  version: 1;
+  actualizadoEn: string | null;  // última sincronización con el servidor → "Actualizado: <fecha>"
+  items: {
+    destinoId: string;
+    snapshot: { nombre: string; imagen: string | null; canton: Canton; categoria: Categoria | null }; // copia para mostrarlo sin red
+    fechaTentativa: string | null; // YYYY-MM-DD (se formatea en UTC para no correrse un día)
+    orden: number;                 // posición tras ion-reorder
+    agregadoEn: string;
+    actualizadoEn: string;         // última copia del snapshot desde el servidor
+    disponible: boolean;           // false si el destino respondió 404 (archivado o devuelto a borrador)
+  }[];
 }
 ```
 
-El snapshot se refresca cuando hay red y el destino se vuelve a consultar. Sin red se muestra tal cual, con su fecha de actualización.
+El snapshot se refresca cuando hay red: al abrir el itinerario, al deslizar para actualizar y al abrir la ficha del destino. Sin red se muestra tal cual, con su fecha de actualización.
+
+### Datos locales por cuenta
+Toda clave personal lleva el prefijo `re:<userId>:` (el id de 24 caracteres hex se valida antes de usarlo como clave). Solo el token vive en una clave global (`re:sesion`).
+
+| Clave | Contenido |
+|---|---|
+| `re:sesion` | token, vencimiento y usuario de la sesión activa (se borra al cerrar sesión) |
+| `re:<userId>:itinerario` | itinerario (arriba) |
+| `re:<userId>:cola-resenas` | borradores de reseñas con su estado (D6) |
+| `re:<userId>:reservas` | última lista de Mis reservas, para verla y reseñar sin red |
+
+Cerrar sesión no borra los datos de la cuenta: al volver a ingresar con la misma cuenta, su itinerario y sus reseñas pendientes siguen ahí. Otra cuenta en el mismo teléfono nunca los lee, porque los servicios cargan solo el espacio del usuario activo y lo descargan de memoria al cambiar de cuenta. La cola solo envía borradores con el token de su dueño.
 
 ---
 

@@ -10,7 +10,7 @@ export interface ReservaVista {
   estado: EstadoReserva;
   salida?: SalidaVista;
   destino?: { id: string; nombre: string; canton: Canton };
-  /** Se completa en la fase de reseñas. */
+  /** Ya existe una reseña (visible u oculta) para esta reserva. */
   tieneResena: boolean;
   createdAt: string;
   updatedAt: string;
@@ -22,7 +22,7 @@ export interface DestinoResumen {
   canton: Canton;
 }
 
-export function aReservaVista(r: ReservaLean, extra?: { salida?: SalidaLean; destino?: DestinoResumen | null }): ReservaVista {
+export function aReservaVista(r: ReservaLean, extra?: { salida?: SalidaLean; destino?: DestinoResumen | null; tieneResena?: boolean }): ReservaVista {
   return {
     id: r._id.toString(),
     salidaId: r.salidaId.toString(),
@@ -33,7 +33,7 @@ export function aReservaVista(r: ReservaLean, extra?: { salida?: SalidaLean; des
     ...(extra?.destino
       ? { destino: { id: extra.destino._id.toString(), nombre: extra.destino.nombre, canton: extra.destino.canton } }
       : {}),
-    tieneResena: false,
+    tieneResena: extra?.tieneResena ?? false,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   };

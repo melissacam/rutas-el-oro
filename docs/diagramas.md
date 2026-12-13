@@ -195,7 +195,7 @@ sequenceDiagram
     participant API as API
 
     U->>App: Escribe reseña (sin red)
-    App->>App: Borrador {clientId: UUID, ...}<br/>estado "Pendiente" en u:<userId>:cola
+    App->>App: Borrador {clientId: UUID, ...}<br/>estado "Pendiente" en re:<userId>:cola-resenas
     Note over App: La app se cierra y se reabre: la cola sigue ahí
     Net-->>App: networkStatusChange(connected)
     loop Reintento con backoff exponencial

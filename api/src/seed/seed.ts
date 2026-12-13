@@ -11,10 +11,11 @@ import { Categoria, CategoriaSchema } from '../categorias/categoria.schema';
 import { Destino, DestinoSchema } from '../destinos/destino.schema';
 import { textoBusqueda } from '../destinos/destino.vista';
 import { ClaveIdempotencia, ClaveIdempotenciaSchema } from '../reservas/clave-idempotencia.schema';
+import { Resena, ResenaSchema } from '../resenas/resena.schema';
 import { Reserva, ReservaSchema } from '../reservas/reserva.schema';
 import { Salida, SalidaSchema } from '../salidas/salida.schema';
 import { Usuario, UsuarioSchema } from '../usuarios/usuario.schema';
-import { caminoHasta, CATEGORIAS, DESTINOS, PASSWORD_DEMO, SALIDAS, USUARIOS } from './datos';
+import { caminoHasta, CATEGORIAS, DESTINOS, PASSWORD_DEMO, RESENAS, SALIDAS, USUARIOS } from './datos';
 
 const HORA_MS = 3600 * 1000;
 const DIA_MS = 24 * HORA_MS;
@@ -26,6 +27,7 @@ export interface ResultadoSemilla {
   salidas: Record<string, Types.ObjectId>;
   /** clave "<salida>:<visitante>:<estado>" → id de la reserva */
   reservas: Record<string, Types.ObjectId>;
+  resenas: number;
 }
 
 /** El tipo se infiere de conn.model(): Mongoose 9 añade el virtual `id`, que no casa con un Model<T> escrito a mano. */
@@ -36,6 +38,7 @@ export function modelos(conn: mongoose.Connection) {
     destinos: conn.model(Destino.name, DestinoSchema),
     salidas: conn.model(Salida.name, SalidaSchema),
     reservas: conn.model(Reserva.name, ReservaSchema),
+    resenas: conn.model(Resena.name, ResenaSchema),
     claves: conn.model(ClaveIdempotencia.name, ClaveIdempotenciaSchema),
     auditoria: conn.model(Auditoria.name, AuditoriaSchema),
   };
@@ -51,6 +54,7 @@ export async function sembrar(m: ModelosSemilla): Promise<ResultadoSemilla> {
     m.destinos.deleteMany({}),
     m.salidas.deleteMany({}),
     m.reservas.deleteMany({}),
+    m.resenas.deleteMany({}),
     m.claves.deleteMany({}),
     m.auditoria.deleteMany({}),
   ]);
@@ -60,6 +64,7 @@ export async function sembrar(m: ModelosSemilla): Promise<ResultadoSemilla> {
     m.destinos.syncIndexes(),
     m.salidas.syncIndexes(),
     m.reservas.syncIndexes(),
+    m.resenas.syncIndexes(),
     m.claves.syncIndexes(),
     m.auditoria.syncIndexes(),
   ]);
@@ -146,10 +151,23 @@ export async function sembrar(m: ModelosSemilla): Promise<ResultadoSemilla> {
         asistidaEn: r.estado === 'ASISTIDA' ? new Date(ahora + s.inicio + HORA_MS) : null,
       });
       reservas[`${s.clave}:${r.visitante}:${r.estado}`] = reserva._id;
+      const resena = RESENAS.find((x) => x.salida === s.clave && x.visitante === r.visitante);
+      if (resena) {
+        if (r.estado !== 'ASISTIDA') throw new Error(`Reseña de semilla sobre una reserva no ASISTIDA (${s.clave})`);
+        await m.resenas.create({
+          reservaId: reserva._id,
+          clientId: randomUUID(),
+          visitanteId,
+          destinoId,
+          salidaId: salida._id,
+          calificacion: resena.calificacion,
+          texto: resena.texto,
+        });
+      }
     }
   }
 
-  return { usuarios, categorias, destinos, salidas, reservas };
+  return { usuarios, categorias, destinos, salidas, reservas, resenas: RESENAS.length };
 }
 
 async function main(): Promise<void> {
@@ -168,6 +186,7 @@ async function main(): Promise<void> {
     console.log(`  destinos:   ${Object.keys(r.destinos).length}`);
     console.log(`  salidas:    ${Object.keys(r.salidas).length}`);
     console.log(`  reservas:   ${Object.keys(r.reservas).length}`);
+    console.log(`  reseñas:    ${r.resenas}`);
     console.log('  escenarios de la demo:');
     for (const s of SALIDAS) console.log(`    · ${s.clave.padEnd(24)} ${s.proposito}`);
     console.log(`  contraseña de todas las cuentas de prueba: ${PASSWORD_DEMO}`);

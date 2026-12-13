@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { IonicModule } from '@ionic/angular';
 import { CatalogoService } from '../../core/api/catalogo.service';
 import { ErrorApp } from '../../core/errores';
+import { ItinerarioService } from '../../core/itinerario.service';
 import { Destino, Reserva, Salida } from '../../core/modelos';
 import { RedService } from '../../core/red.service';
 import { SesionService } from '../../core/sesion.service';
@@ -44,6 +45,7 @@ export class DestinoPage implements OnInit {
   private readonly avisos = inject(AvisosService);
   readonly sesion = inject(SesionService);
   readonly red = inject(RedService);
+  readonly itinerario = inject(ItinerarioService);
 
   readonly cupos = cupos;
   readonly esVisitante = computed(() => this.sesion.rol() === 'VISITANTE');
@@ -81,6 +83,8 @@ export class DestinoPage implements OnInit {
       const [d] = await Promise.all([this.catalogo.detalle(this.id), this.cargarSalidas()]);
       this.destino = d;
       this.estado = 'listo';
+      // Si ya está en el itinerario, su copia offline se pone al día.
+      void this.itinerario.refrescarDesde(d);
     } catch (e) {
       this.error = e instanceof ErrorApp ? e : null;
       this.estado = 'error';
@@ -94,6 +98,19 @@ export class DestinoPage implements OnInit {
       if (this.reservando) this.reservando = this.salidas.find((s) => s.id === this.reservando?.id) ?? this.reservando;
     } catch (e) {
       this.errorSalidas = e instanceof ErrorApp ? e.message : 'No pudimos cargar las salidas.';
+    }
+  }
+
+  /** Funciona sin red: el itinerario vive en el teléfono. */
+  async alternarItinerario(): Promise<void> {
+    const d = this.destino;
+    if (!d) return;
+    if (this.itinerario.contiene(d.id)) {
+      await this.itinerario.quitar(d.id);
+      await this.avisos.mostrar('Quitado de tu itinerario.', 'info');
+    } else {
+      await this.itinerario.agregar(d);
+      await this.avisos.mostrar('Agregado a tu itinerario. Lo verás aunque no tengas señal.', 'exito');
     }
   }
 

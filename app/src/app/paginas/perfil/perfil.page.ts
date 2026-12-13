@@ -3,6 +3,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { Rol } from '../../core/modelos';
+import { ColaResenasService } from '../../core/cola-resenas.service';
 import { SesionService } from '../../core/sesion.service';
 import { TemaService } from '../../core/tema.service';
 import { AvisosService } from '../../compartido/avisos.service';
@@ -84,6 +85,7 @@ export class PerfilPage {
   readonly sesion = inject(SesionService);
   readonly tema = inject(TemaService);
   private readonly avisos = inject(AvisosService);
+  private readonly cola = inject(ColaResenasService);
 
   readonly rol = computed(() => {
     const r = this.sesion.rol();
@@ -103,7 +105,11 @@ export class PerfilPage {
   }
 
   async salir(): Promise<void> {
-    const ok = await this.avisos.confirmar({ titulo: '¿Cerrar sesión?', mensaje: 'Podrás volver a ingresar cuando quieras.', aceptar: 'Cerrar sesión' });
+    const pendientes = this.cola.pendientes();
+    const mensaje = pendientes
+      ? `Tienes ${pendientes === 1 ? '1 reseña' : pendientes + ' reseñas'} sin enviar. Quedan guardadas en este teléfono y se enviarán cuando vuelvas a ingresar con esta cuenta.`
+      : 'Podrás volver a ingresar cuando quieras.';
+    const ok = await this.avisos.confirmar({ titulo: '¿Cerrar sesión?', mensaje, aceptar: 'Cerrar sesión' });
     if (ok) await this.sesion.salir('/tabs/explorar');
   }
 }

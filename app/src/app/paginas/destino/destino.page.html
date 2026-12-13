@@ -57,6 +57,19 @@
           <div>Este destino es tuyo<p>Edítalo o programa salidas desde tu panel.</p></div>
         </div>
         <ion-button *ngIf="esDueno" class="boton-vidrio" [routerLink]="['/operador/destino', d.id]">Gestionar destino</ion-button>
+
+        <ion-button
+          *ngIf="esVisitante() && d.estado === 'PUBLICADO'"
+          class="boton-itinerario"
+          [class.boton-vidrio]="!itinerario.contiene(d.id)"
+          [fill]="itinerario.contiene(d.id) ? 'outline' : 'solid'"
+          [color]="itinerario.contiene(d.id) ? 'secondary' : 'primary'"
+          [attr.aria-pressed]="itinerario.contiene(d.id)"
+          (click)="alternarItinerario()"
+        >
+          <re-icono [nombre]="itinerario.contiene(d.id) ? 'sincronizada' : 'agregar'" slot="start" />
+          {{ itinerario.contiene(d.id) ? 'En tu itinerario · Quitar' : 'Agregar a mi itinerario' }}
+        </ion-button>
       </article>
 
       <section class="seccion">

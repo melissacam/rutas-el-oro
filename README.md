@@ -19,7 +19,7 @@ Caso de estudio de Programación Móvil. Es una app Ionic + Angular para explora
 - [Contrato OpenAPI 3](docs/openapi.yaml). También se sirve en `/api/docs` cuando la API corre.
 - [Sistema visual: paleta, contraste, vidrio y componentes](docs/diseno.md)
 
-## App (avance de la Fase 5)
+## App (avance de la Fase 6)
 
 Con la API corriendo en el puerto 3000:
 
@@ -36,15 +36,26 @@ La app busca la API en `http://<mismo host>:3000/api`. En el emulador Android us
 | Rol | Pantallas |
 |---|---|
 | Sin cuenta | Explorar (filtros por cantón, categoría y texto; scroll infinito), Mapa, detalle con próximas salidas |
-| Visitante | Lo anterior, más reservar (solo en línea, con `Idempotency-Key`), Mis reservas (cancelar antes del cierre) y Perfil |
+| Visitante | Lo anterior, más reservar (solo en línea, con `Idempotency-Key`), Itinerario (sin conexión, ordenable), Mis reservas (cancelar antes del cierre; reseñas con cola offline) y Perfil |
 | Operador | Mis destinos (crear o editar en borrador, coordenadas desde el mapa, enviar a revisión), programar salidas, registrar asistencia |
 | Admin | Bandeja de revisión (publicar, devolver con motivo, archivar) e historial de transiciones |
 
 Los guards de rutas solo ocultan pantallas. La API vuelve a validar rol y propiedad en cada operación.
 
+**Sin conexión (Fase 6).** Lo que funciona sin red y cómo probarlo:
+
+| Función | Sin red | Detalle |
+|---|---|---|
+| Itinerario | Sí, completo | Agregar desde la ficha, quitar, ordenar (ion-reorder) y fecha tentativa. Muestra "Actualizado: <fecha>" de la última copia desde el servidor |
+| Escribir reseña | Sí | Se guarda en una cola persistente y se envía sola: Pendiente → Sincronizada, o Requiere corrección (409/422, sin reintento). Red o 5xx se reintentan con backoff exponencial (2 s, 4 s, 8 s… hasta 5 min) y al volver la conexión |
+| Mis reservas | Solo lectura | Muestra la última copia guardada con su fecha. Cancelar necesita conexión |
+| Reservar | No | La hoja lo dice claramente y deshabilita el botón: el cupo solo se garantiza en el servidor |
+
+Los datos locales van en `re:<userId>:…`, así que dos cuentas en el mismo teléfono no ven el itinerario ni las reseñas de la otra (ver [modelo de datos](docs/modelo-datos.md#datos-locales-por-cuenta)). Para probarlo en Chrome: DevTools → Network → Offline. La semilla deja una reserva ASISTIDA de visitante1 en Puyango, sin reseña, para la demostración.
+
 **Aviso de seguridad (dependencias).** `npm audit --omit=dev` reporta vulnerabilidades en Angular 16, que ya no tiene soporte. Las correcciones existen solo en Angular 20 o posterior, y esas versiones no son compatibles con Ionic 7.2.0, que el enunciado exige en versión exacta. Para reducir el riesgo, la app nunca usa `[innerHTML]`, `bypassSecurityTrust*` ni HTML construido con datos de la API o del usuario: todo se muestra con interpolación, que Angular escapa. Los iconos SVG son constantes del código.
 
-## API (avance de la Fase 2)
+## API
 
 ```bash
 cd api
@@ -72,7 +83,7 @@ Escenarios que deja la semilla. Las fechas son relativas al momento en que se co
 | Isla Jambelí, en 7 días (capacidad 6, queda 1 cupo) | Disputa por el último cupo: dos reservas simultáneas dan un 201 y un 409 `SIN_CUPOS` |
 | Centro de Zaruma, empezó hace 2 h | El operador A registra la asistencia de visitante1 y visitante2 |
 | Puyango A y B, ya realizadas (capacidad 4 + 6) | Indicadores de Las Lajas: 5 de 10 cupos ocupados, es decir 50 %. La reserva cancelada no cuenta |
-| Puyango A, reserva ASISTIDA de visitante1 | Reseña creada sin conexión |
+| Puyango A, reserva ASISTIDA de visitante1 (sin reseña) | Reseña creada sin conexión. visitante2 ya tiene reseñas sembradas en Puyango A y Magner Turner |
 | Zaruma, en 5 días (visitante1 con 2 cupos) | Cancelar libera 2 cupos una sola vez |
 | Mina El Sexmo (destino en revisión) | No admite reservas: 409 `SALIDA_NO_DISPONIBLE` |
 | Museo Magner Turner (destino archivado) | Conserva su salida y su reserva en el historial |

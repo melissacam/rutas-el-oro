@@ -1,6 +1,8 @@
 import { NgIf } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
+import { ColaResenasService } from './core/cola-resenas.service';
+import { ItinerarioService } from './core/itinerario.service';
 import { RedService } from './core/red.service';
 import { FondoVivoComponent } from './compartido/fondo-vivo/fondo-vivo.component';
 import { IconoComponent } from './compartido/icono/icono.component';
@@ -23,7 +25,8 @@ import { IconoComponent } from './compartido/icono/icono.component';
       .sin-red {
         position: fixed;
         z-index: 30;
-        top: calc(10px + var(--ion-safe-area-top, 0px));
+        /* Sobre la barra de pestañas: arriba tapaba el título de cada página. */
+        bottom: calc(92px + var(--ion-safe-area-bottom, 0px));
         left: 50%;
         transform: translateX(-50%);
         display: inline-flex;
@@ -41,4 +44,10 @@ import { IconoComponent } from './compartido/icono/icono.component';
 })
 export class AppComponent {
   readonly red = inject(RedService);
+
+  constructor() {
+    // Se crean al arrancar para que carguen los datos de la cuenta y la cola empiece a reintentar sola.
+    inject(ItinerarioService);
+    inject(ColaResenasService);
+  }
 }

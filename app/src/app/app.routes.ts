@@ -35,6 +35,12 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/mapa/mapa.page').then((m) => m.MapaPage),
       },
       {
+        path: 'itinerario',
+        canMatch: [conRol('VISITANTE')],
+        title: 'Mi itinerario · Rutas de El Oro',
+        loadComponent: () => import('./paginas/itinerario/itinerario.page').then((m) => m.ItinerarioPage),
+      },
+      {
         path: 'reservas',
         canMatch: [conRol('VISITANTE')],
         title: 'Mis reservas · Rutas de El Oro',

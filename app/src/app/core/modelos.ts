@@ -118,6 +118,27 @@ export interface ReservaDeSalida {
   createdAt: string;
 }
 
+export interface Resena {
+  id: string;
+  clientId: string;
+  reservaId: string;
+  destinoId: string;
+  autor: string;
+  calificacion: number;
+  texto: string;
+  visible: boolean;
+  ocultamiento: { actorId: string; fecha: string; motivo: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResenaEntrada {
+  clientId: string;
+  reservaId: string;
+  calificacion: number;
+  texto: string;
+}
+
 export interface DestinoEntrada {
   nombre: string;
   descripcion: string;

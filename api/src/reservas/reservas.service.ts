@@ -12,6 +12,7 @@ import { ClaveIdempotencia, ClaveLean } from './clave-idempotencia.schema';
 import { Reserva, ReservaLean } from './reserva.schema';
 import { aReservaVista, DestinoResumen, ReservaVista } from './reserva.vista';
 import { CrearReservaDto } from './reservas.dto';
+import { ResenasService } from '../resenas/resenas.service';
 
 const RUTA_RESERVAS = 'POST /reservas';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,6 +40,7 @@ export class ReservasService {
     @InjectModel(Destino.name) private readonly destinos: Model<Destino>,
     @InjectModel(ClaveIdempotencia.name) private readonly claves: Model<ClaveIdempotencia>,
     @InjectModel(Auditoria.name) private readonly auditoria: Model<Auditoria>,
+    private readonly resenas: ResenasService,
   ) {}
 
   // ───────────── Crear (D1 + D2) ─────────────
@@ -211,11 +213,16 @@ export class ReservasService {
       .select('nombre canton')
       .lean<DestinoResumen[]>()
       .exec();
+    const conResena = await this.resenas.reservasConResena(reservas.filter((r) => r.estado === 'ASISTIDA').map((r) => r._id));
     const salidaPorId = new Map(salidas.map((s) => [s._id.toString(), s]));
     const destinoPorId = new Map(destinos.map((d) => [d._id.toString(), d]));
     return reservas.map((r) => {
       const salida = salidaPorId.get(r.salidaId.toString());
-      return aReservaVista(r, { salida, destino: salida ? destinoPorId.get(salida.destinoId.toString()) : null });
+      return aReservaVista(r, {
+        salida,
+        destino: salida ? destinoPorId.get(salida.destinoId.toString()) : null,
+        tieneResena: conResena.has(r._id.toString()),
+      });
     });
   }
 

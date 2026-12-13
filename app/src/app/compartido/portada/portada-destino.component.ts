@@ -71,7 +71,8 @@ import { IconoComponent } from '../icono/icono.component';
   ],
 })
 export class PortadaDestinoComponent {
-  @Input({ required: true }) destino!: Destino;
+  /** Basta con nombre, imágenes y categoría: así también sirve para el snapshot offline del itinerario. */
+  @Input({ required: true }) destino!: Pick<Destino, 'nombre' | 'imagenes' | 'categoria'>;
   fallo = false;
 
   get url(): string | null {

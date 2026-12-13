@@ -28,6 +28,31 @@ export function formatearFecha(iso: string | Date | null | undefined, formato: F
   return limpiar(FORMATOS[formato].format(d));
 }
 
+const DIA = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/**
+ * Fecha sin hora (YYYY-MM-DD), como la fecha tentativa del itinerario.
+ * Se formatea en UTC: con la zona de Guayaquil, "2026-12-20" (medianoche UTC) se mostraría como el 19.
+ */
+export function formatearDia(dia: string | null | undefined): string {
+  if (!dia || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return '—';
+  const d = new Date(`${dia}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? '—' : limpiar(DIA.format(d));
+}
+
+/** Hoy en Guayaquil como YYYY-MM-DD (mínimo del selector de fecha tentativa). */
+export function hoyLocal(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date());
+}
+
+/** "en 8 s", "en 3 min", "ahora". */
+export function relativoFuturo(epochMs: number, ahora = Date.now()): string {
+  const s = Math.round((epochMs - ahora) / 1000);
+  if (s <= 1) return 'ahora';
+  if (s < 60) return `en ${s} s`;
+  return `en ${Math.ceil(s / 60)} min`;
+}
+
 /** "sáb, 20 dic" → "Sáb 20 dic" */
 function limpiar(s: string): string {
   const t = s.replace(/\./g, '').replace(',', '');

@@ -11,6 +11,7 @@ import { CategoriasModule } from './categorias/categorias.module';
 import { Entorno, validarEntorno } from './config/entorno';
 import { DestinosModule } from './destinos/destinos.module';
 import { PersistenciaModule } from './persistencia/persistencia.module';
+import { ResenasModule } from './resenas/resenas.module';
 import { ReservasModule } from './reservas/reservas.module';
 import { SalidasModule } from './salidas/salidas.module';
 
@@ -60,6 +61,7 @@ type Config = ConfigService<Entorno, true>;
     DestinosModule,
     SalidasModule,
     ReservasModule,
+    ResenasModule,
   ],
   // Guard global: JWT + rol en TODAS las rutas salvo @Publico(). La propiedad se valida en cada servicio.
   providers: [{ provide: APP_GUARD, useClass: GuardAcceso }],
