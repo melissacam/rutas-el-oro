@@ -1,0 +1,944 @@
+openapi: 3.0.3
+info:
+  title: Rutas de El Oro — API
+  version: 0.1.0
+  description: |
+    API REST para explorar destinos turísticos de la provincia de El Oro, reservar salidas guiadas
+    y publicar reseñas. El servidor es la fuente de verdad de permisos, cupos y estados.
+
+    **Errores:** todas las respuestas de error usan el esquema `Error`. La app decide por `codigo`:
+    con un 4xx muestra el motivo y conserva el dato local; con un error de red o un 5xx reintenta.
+
+    Contrato inicial (Fase 1). Swagger generado por NestJS en `/api/docs` debe coincidir con este archivo.
+servers:
+  - url: http://localhost:3000/api
+    description: Desarrollo local
+tags:
+  - name: Auth
+  - name: Catálogo
+  - name: Operador
+  - name: Admin
+  - name: Salidas
+  - name: Reservas
+  - name: Reseñas
+  - name: Indicadores
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ───────────────────────── Auth ─────────────────────────
+  /auth/registro:
+    post:
+      tags: [Auth]
+      summary: Registro de visitante (el rol siempre es VISITANTE)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistroInput' }
+      responses:
+        '201':
+          description: Cuenta creada y sesión iniciada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sesion' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Inicio de sesión (limitado a 5 intentos/minuto por IP)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginInput' }
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sesion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '429': { $ref: '#/components/responses/DemasiadasSolicitudes' }
+
+  /auth/yo:
+    get:
+      tags: [Auth]
+      summary: Usuario autenticado
+      responses:
+        '200':
+          description: Usuario
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  # ───────────────────────── Catálogo ─────────────────────────
+  /categorias:
+    get:
+      tags: [Catálogo]
+      summary: Lista de categorías
+      security: []
+      responses:
+        '200':
+          description: Categorías
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Categoria' }
+
+  /destinos:
+    get:
+      tags: [Catálogo]
+      summary: Catálogo público (solo destinos PUBLICADO)
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: canton, in: query, schema: { $ref: '#/components/schemas/Canton' } }
+        - { name: categoria, in: query, description: slug de categoría, schema: { type: string } }
+        - { name: q, in: query, description: Búsqueda de texto en nombre y descripción, schema: { type: string, maxLength: 80 } }
+      responses:
+        '200':
+          description: Página de destinos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaDestinos' }
+    post:
+      tags: [Operador]
+      summary: Crear destino (OPERADOR). Queda en BORRADOR; operadorId se toma del token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DestinoInput' }
+      responses:
+        '201':
+          description: Destino creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Destino' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /destinos/{destinoId}:
+    parameters: [{ $ref: '#/components/parameters/DestinoId' }]
+    get:
+      tags: [Catálogo]
+      summary: Detalle. Público si está PUBLICADO; el dueño y el admin ven cualquier estado (con historial).
+      security: [{}, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Destino
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Destino' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    patch:
+      tags: [Operador]
+      summary: Editar destino propio. Solo en BORRADOR.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DestinoPatch' }
+      responses:
+        '200':
+          description: Destino actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Destino' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /destinos/{destinoId}/enviar-revision:
+    parameters: [{ $ref: '#/components/parameters/DestinoId' }]
+    post:
+      tags: [Operador]
+      summary: BORRADOR → EN_REVISION (operador dueño)
+      responses:
+        '200': { $ref: '#/components/responses/DestinoOk' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /destinos/{destinoId}/publicar:
+    parameters: [{ $ref: '#/components/parameters/DestinoId' }]
+    post:
+      tags: [Admin]
+      summary: EN_REVISION → PUBLICADO (ADMIN)
+      responses:
+        '200': { $ref: '#/components/responses/DestinoOk' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /destinos/{destinoId}/devolver:
+    parameters: [{ $ref: '#/components/parameters/DestinoId' }]
+    post:
+      tags: [Admin]
+      summary: EN_REVISION | PUBLICADO → BORRADOR (ADMIN, motivo obligatorio)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MotivoInput' }
+      responses:
+        '200': { $ref: '#/components/responses/DestinoOk' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /destinos/{destinoId}/archivar:
+    parameters: [{ $ref: '#/components/parameters/DestinoId' }]
+    post:
+      tags: [Admin]
+      summary: BORRADOR | EN_REVISION | PUBLICADO → ARCHIVADO (ADMIN)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MotivoOpcionalInput' }
+      responses:
+        '200': { $ref: '#/components/responses/DestinoOk' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /operador/destinos:
+    get:
+      tags: [Operador]
+      summary: Destinos del operador autenticado (todos los estados)
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: estado, in: query, schema: { $ref: '#/components/schemas/EstadoDestino' } }
+      responses:
+        '200':
+          description: Página de destinos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaDestinos' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+
+  /admin/destinos:
+    get:
+      tags: [Admin]
+      summary: Bandeja de revisión y listado global (ADMIN)
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: estado, in: query, schema: { $ref: '#/components/schemas/EstadoDestino' } }
+        - { name: canton, in: query, schema: { $ref: '#/components/schemas/Canton' } }
+      responses:
+        '200':
+          description: Página de destinos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaDestinos' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+
+  # ───────────────────────── Salidas ─────────────────────────
+  /destinos/{destinoId}/salidas:
+    parameters: [{ $ref: '#/components/parameters/DestinoId' }]
+    get:
+      tags: [Salidas]
+      summary: Próximas salidas PROGRAMADA de un destino publicado (el dueño ve todas)
+      security: [{}, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Salidas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Salida' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    post:
+      tags: [Salidas]
+      summary: Programar salida (operador dueño del destino; destino no ARCHIVADO)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalidaInput' }
+      responses:
+        '201':
+          description: Salida creada (cuposDisponibles = capacidad)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Salida' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /salidas/{salidaId}:
+    parameters: [{ $ref: '#/components/parameters/SalidaId' }]
+    get:
+      tags: [Salidas]
+      summary: Detalle de salida
+      security: [{}, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Salida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Salida' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    patch:
+      tags: [Salidas]
+      summary: Editar salida (operador dueño). Con reservas activas no se puede cambiar fechas ni capacidad → 409 SALIDA_CON_RESERVAS.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalidaPatch' }
+      responses:
+        '200':
+          description: Salida actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Salida' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /salidas/{salidaId}/cancelar:
+    parameters: [{ $ref: '#/components/parameters/SalidaId' }]
+    post:
+      tags: [Salidas]
+      summary: PROGRAMADA → CANCELADA (operador dueño, solo sin reservas activas)
+      responses:
+        '200':
+          description: Salida cancelada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Salida' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /salidas/{salidaId}/reservas:
+    parameters: [{ $ref: '#/components/parameters/SalidaId' }]
+    get:
+      tags: [Salidas]
+      summary: Reservas de la salida (operador dueño), para registrar asistencia
+      responses:
+        '200':
+          description: Reservas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Reserva' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+
+  /operador/salidas:
+    get:
+      tags: [Operador]
+      summary: Salidas del operador autenticado
+      parameters:
+        - { name: desde, in: query, schema: { type: string, format: date-time } }
+        - { name: hasta, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Salidas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Salida' }
+
+  # ───────────────────────── Reservas ─────────────────────────
+  /reservas:
+    post:
+      tags: [Reservas]
+      summary: Reservar cupos (VISITANTE). Descuento atómico en transacción; idempotente por Idempotency-Key.
+      description: |
+        - Misma `Idempotency-Key` y mismo cuerpo → misma respuesta (status y cuerpo), sin crear otra reserva.
+          Se marca con el header `Idempotent-Replayed: true`.
+        - Misma clave con distinto cuerpo → 422 `IDEMPOTENCY_KEY_REUTILIZADA`.
+        - Sin cupos suficientes → 409 `CUPOS_AGOTADOS`; reservas cerradas → 409 `RESERVAS_CERRADAS`;
+          destino no publicado o salida cancelada → 409 `SALIDA_NO_DISPONIBLE`.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservaInput' }
+      responses:
+        '201':
+          description: Reserva CONFIRMADA
+          headers:
+            Idempotent-Replayed:
+              schema: { type: boolean }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reserva' }
+        '400':
+          description: Falta el header Idempotency-Key o no es UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /reservas/mias:
+    get:
+      tags: [Reservas]
+      summary: Reservas del visitante autenticado (con datos de salida y destino)
+      responses:
+        '200':
+          description: Reservas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Reserva' }
+
+  /reservas/{reservaId}/cancelar:
+    parameters: [{ $ref: '#/components/parameters/ReservaId' }]
+    post:
+      tags: [Reservas]
+      summary: CONFIRMADA → CANCELADA (solo titular, antes de cierreReservas). Libera cupos una sola vez.
+      responses:
+        '200':
+          description: Reserva cancelada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reserva' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /reservas/{reservaId}/asistencia:
+    parameters: [{ $ref: '#/components/parameters/ReservaId' }]
+    post:
+      tags: [Reservas]
+      summary: CONFIRMADA → ASISTIDA (operador dueño de la salida, después de fechaInicio)
+      responses:
+        '200':
+          description: Asistencia registrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reserva' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  # ───────────────────────── Reseñas ─────────────────────────
+  /destinos/{destinoId}/resenas:
+    parameters: [{ $ref: '#/components/parameters/DestinoId' }]
+    get:
+      tags: [Reseñas]
+      summary: Reseñas visibles de un destino
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Página de reseñas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaResenas' }
+
+  /resenas:
+    post:
+      tags: [Reseñas]
+      summary: Crear reseña (VISITANTE titular de una reserva ASISTIDA). Idempotente por clientId.
+      description: |
+        - Nueva → 201. Mismo `clientId` ya sincronizado → 200 con la reseña existente.
+        - Reserva ajena o no ASISTIDA → 422 `NO_ELEGIBLE` (motivo legible en `mensaje`).
+        - Otra reseña ya existe para esa reserva → 409 `RESENA_YA_EXISTE`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResenaInput' }
+      responses:
+        '200':
+          description: Ya existía (reenvío del mismo borrador)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resena' }
+        '201':
+          description: Reseña creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resena' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /resenas/mias:
+    get:
+      tags: [Reseñas]
+      summary: Reseñas del visitante autenticado (incluye ocultas, con motivo)
+      responses:
+        '200':
+          description: Reseñas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Resena' }
+
+  /resenas/{resenaId}:
+    parameters: [{ $ref: '#/components/parameters/ResenaId' }]
+    patch:
+      tags: [Reseñas]
+      summary: Editar reseña propia (calificación y texto)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResenaPatch' }
+      responses:
+        '200':
+          description: Reseña actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resena' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /resenas/{resenaId}/ocultar:
+    parameters: [{ $ref: '#/components/parameters/ResenaId' }]
+    post:
+      tags: [Admin]
+      summary: Ocultar reseña (ADMIN, motivo obligatorio; registra actor y fecha)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MotivoInput' }
+      responses:
+        '200':
+          description: Reseña oculta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resena' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /resenas/{resenaId}/mostrar:
+    parameters: [{ $ref: '#/components/parameters/ResenaId' }]
+    post:
+      tags: [Admin]
+      summary: Volver a mostrar una reseña oculta (ADMIN)
+      responses:
+        '200':
+          description: Reseña visible
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resena' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /admin/resenas:
+    get:
+      tags: [Admin]
+      summary: Moderación de reseñas (ADMIN)
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: visible, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Página de reseñas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaResenas' }
+
+  # ───────────────────────── Indicadores ─────────────────────────
+  /admin/indicadores:
+    get:
+      tags: [Indicadores]
+      summary: Indicadores globales (ADMIN). Filtros por cantón y rango de fechaInicio de salida.
+      parameters:
+        - { name: canton, in: query, schema: { $ref: '#/components/schemas/Canton' } }
+        - { name: desde, in: query, schema: { type: string, format: date-time } }
+        - { name: hasta, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Indicadores (null = "Sin datos")
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Indicadores' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+    DestinoId: { name: destinoId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    SalidaId: { name: salidaId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    ReservaId: { name: reservaId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    ResenaId: { name: resenaId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+
+  responses:
+    DestinoOk:
+      description: Destino tras la transición
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Destino' }
+    NoAutenticado:
+      description: Token ausente, inválido o credenciales incorrectas
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Prohibido:
+      description: Rol insuficiente o el recurso no pertenece al usuario
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { statusCode: 403, codigo: NO_PROPIETARIO, mensaje: Este destino pertenece a otro operador. }
+    NoEncontrado:
+      description: Recurso inexistente
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflicto:
+      description: El estado actual impide la operación
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { statusCode: 409, codigo: CUPOS_AGOTADOS, mensaje: Ya no quedan cupos suficientes para esta salida. }
+    Validacion:
+      description: Datos inválidos o regla de negocio no satisfecha
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    DemasiadasSolicitudes:
+      description: Límite de intentos excedido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    ObjectId:
+      type: string
+      pattern: '^[a-f0-9]{24}$'
+
+    Rol:
+      type: string
+      enum: [VISITANTE, OPERADOR, ADMIN]
+    Canton:
+      type: string
+      enum: [Machala, Arenillas, Atahualpa, Balsas, Chilla, El Guabo, Huaquillas, Las Lajas, Marcabelí, Pasaje, Piñas, Portovelo, Santa Rosa, Zaruma]
+    EstadoDestino:
+      type: string
+      enum: [BORRADOR, EN_REVISION, PUBLICADO, ARCHIVADO]
+    EstadoSalida:
+      type: string
+      enum: [PROGRAMADA, CANCELADA]
+    EstadoReserva:
+      type: string
+      enum: [CONFIRMADA, CANCELADA, ASISTIDA]
+
+    Error:
+      type: object
+      required: [statusCode, codigo, mensaje]
+      properties:
+        statusCode: { type: integer }
+        codigo:
+          type: string
+          description: Código estable para la app
+          enum:
+            - VALIDACION
+            - NO_AUTENTICADO
+            - CREDENCIALES_INVALIDAS
+            - ROL_INSUFICIENTE
+            - NO_PROPIETARIO
+            - NO_ENCONTRADO
+            - EMAIL_EN_USO
+            - TRANSICION_INVALIDA
+            - DESTINO_NO_EDITABLE
+            - CUPOS_AGOTADOS
+            - RESERVAS_CERRADAS
+            - SALIDA_NO_DISPONIBLE
+            - SALIDA_CON_RESERVAS
+            - SALIDA_NO_INICIADA
+            - IDEMPOTENCY_KEY_REQUERIDA
+            - IDEMPOTENCY_KEY_REUTILIZADA
+            - NO_ELEGIBLE
+            - RESENA_YA_EXISTE
+            - MOTIVO_REQUERIDO
+            - DEMASIADAS_SOLICITUDES
+            - ERROR_INTERNO
+        mensaje: { type: string, description: Texto legible en español }
+        detalles:
+          type: array
+          items:
+            type: object
+            properties:
+              campo: { type: string }
+              mensaje: { type: string }
+
+    # ── Auth
+    RegistroInput:
+      type: object
+      required: [nombre, email, password]
+      properties:
+        nombre: { type: string, minLength: 2, maxLength: 80 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 72 }
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    Usuario:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        nombre: { type: string }
+        email: { type: string, format: email }
+        rol: { $ref: '#/components/schemas/Rol' }
+    Sesion:
+      type: object
+      properties:
+        accessToken: { type: string }
+        expiraEn: { type: integer, description: segundos }
+        usuario: { $ref: '#/components/schemas/Usuario' }
+
+    # ── Catálogo
+    Categoria:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        nombre: { type: string }
+        slug: { type: string }
+        icono: { type: string }
+    Coordenadas:
+      type: object
+      required: [lat, lng]
+      description: Debe caer dentro de la provincia de El Oro (lat −4.10…−2.95, lng −80.40…−79.30)
+      properties:
+        lat: { type: number, minimum: -4.10, maximum: -2.95 }
+        lng: { type: number, minimum: -80.40, maximum: -79.30 }
+    Transicion:
+      type: object
+      properties:
+        de: { $ref: '#/components/schemas/EstadoDestino' }
+        a: { $ref: '#/components/schemas/EstadoDestino' }
+        actorId: { $ref: '#/components/schemas/ObjectId' }
+        fecha: { type: string, format: date-time }
+        motivo: { type: string, nullable: true }
+    DestinoInput:
+      type: object
+      required: [nombre, descripcion, canton, categoriaId, coordenadas]
+      properties:
+        nombre: { type: string, minLength: 3, maxLength: 120 }
+        descripcion: { type: string, minLength: 20, maxLength: 4000 }
+        canton: { $ref: '#/components/schemas/Canton' }
+        categoriaId: { $ref: '#/components/schemas/ObjectId' }
+        imagenes:
+          type: array
+          maxItems: 8
+          items: { type: string, format: uri }
+        coordenadas: { $ref: '#/components/schemas/Coordenadas' }
+    DestinoPatch:
+      type: object
+      minProperties: 1
+      properties:
+        nombre: { type: string, minLength: 3, maxLength: 120 }
+        descripcion: { type: string, minLength: 20, maxLength: 4000 }
+        canton: { $ref: '#/components/schemas/Canton' }
+        categoriaId: { $ref: '#/components/schemas/ObjectId' }
+        imagenes:
+          type: array
+          maxItems: 8
+          items: { type: string, format: uri }
+        coordenadas: { $ref: '#/components/schemas/Coordenadas' }
+    Destino:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        operadorId: { $ref: '#/components/schemas/ObjectId' }
+        nombre: { type: string }
+        descripcion: { type: string }
+        canton: { $ref: '#/components/schemas/Canton' }
+        categoria: { $ref: '#/components/schemas/Categoria' }
+        imagenes: { type: array, items: { type: string } }
+        coordenadas: { $ref: '#/components/schemas/Coordenadas' }
+        estado: { $ref: '#/components/schemas/EstadoDestino' }
+        calificacionPromedio: { type: number, nullable: true }
+        historial:
+          type: array
+          description: Solo para el dueño y el admin
+          items: { $ref: '#/components/schemas/Transicion' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    MotivoInput:
+      type: object
+      required: [motivo]
+      properties:
+        motivo: { type: string, minLength: 5, maxLength: 500 }
+    MotivoOpcionalInput:
+      type: object
+      properties:
+        motivo: { type: string, maxLength: 500 }
+    PaginaDestinos:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Destino' } }
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+        hayMas: { type: boolean }
+
+    # ── Salidas
+    SalidaInput:
+      type: object
+      required: [fechaInicio, cierreReservas, capacidad]
+      description: cierreReservas debe ser anterior a fechaInicio, y ambas futuras
+      properties:
+        fechaInicio: { type: string, format: date-time }
+        cierreReservas: { type: string, format: date-time }
+        capacidad: { type: integer, minimum: 1, maximum: 200 }
+    SalidaPatch:
+      type: object
+      minProperties: 1
+      properties:
+        fechaInicio: { type: string, format: date-time }
+        cierreReservas: { type: string, format: date-time }
+        capacidad: { type: integer, minimum: 1, maximum: 200 }
+    Salida:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        destinoId: { $ref: '#/components/schemas/ObjectId' }
+        operadorId: { $ref: '#/components/schemas/ObjectId' }
+        fechaInicio: { type: string, format: date-time }
+        cierreReservas: { type: string, format: date-time }
+        capacidad: { type: integer }
+        cuposDisponibles: { type: integer }
+        estado: { $ref: '#/components/schemas/EstadoSalida' }
+        abiertaAReservas: { type: boolean, description: Calculado (PROGRAMADA y now < cierreReservas y cupos > 0) }
+
+    # ── Reservas
+    ReservaInput:
+      type: object
+      required: [salidaId, cupos]
+      properties:
+        salidaId: { $ref: '#/components/schemas/ObjectId' }
+        cupos: { type: integer, minimum: 1, maximum: 10 }
+    Reserva:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        salidaId: { $ref: '#/components/schemas/ObjectId' }
+        visitanteId: { $ref: '#/components/schemas/ObjectId' }
+        cupos: { type: integer }
+        estado: { $ref: '#/components/schemas/EstadoReserva' }
+        salida: { $ref: '#/components/schemas/Salida' }
+        destino:
+          type: object
+          properties:
+            id: { $ref: '#/components/schemas/ObjectId' }
+            nombre: { type: string }
+            canton: { $ref: '#/components/schemas/Canton' }
+        tieneResena: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    # ── Reseñas
+    ResenaInput:
+      type: object
+      required: [clientId, reservaId, calificacion, texto]
+      properties:
+        clientId: { type: string, format: uuid, description: UUID fijo del borrador generado en la app }
+        reservaId: { $ref: '#/components/schemas/ObjectId' }
+        calificacion: { type: integer, minimum: 1, maximum: 5 }
+        texto: { type: string, minLength: 10, maxLength: 1000 }
+    ResenaPatch:
+      type: object
+      minProperties: 1
+      properties:
+        calificacion: { type: integer, minimum: 1, maximum: 5 }
+        texto: { type: string, minLength: 10, maxLength: 1000 }
+    Resena:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        clientId: { type: string, format: uuid }
+        reservaId: { $ref: '#/components/schemas/ObjectId' }
+        destinoId: { $ref: '#/components/schemas/ObjectId' }
+        autor: { type: string, description: Nombre visible del visitante }
+        calificacion: { type: integer }
+        texto: { type: string }
+        visible: { type: boolean }
+        ocultamiento:
+          type: object
+          nullable: true
+          properties:
+            actorId: { $ref: '#/components/schemas/ObjectId' }
+            fecha: { type: string, format: date-time }
+            motivo: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    PaginaResenas:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Resena' } }
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+        hayMas: { type: boolean }
+
+    # ── Indicadores
+    Indicadores:
+      type: object
+      properties:
+        filtros:
+          type: object
+          properties:
+            canton: { $ref: '#/components/schemas/Canton' }
+            desde: { type: string, format: date-time, nullable: true }
+            hasta: { type: string, format: date-time, nullable: true }
+        salidas: { type: integer, description: Salidas no canceladas en el filtro }
+        reservasPorEstado:
+          type: object
+          properties:
+            CONFIRMADA: { type: integer }
+            CANCELADA: { type: integer }
+            ASISTIDA: { type: integer }
+        cuposOcupados: { type: integer, description: Σ cupos de reservas CONFIRMADA + ASISTIDA }
+        capacidadTotal: { type: integer }
+        ocupacion:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 1
+          description: cuposOcupados / capacidadTotal; null si capacidadTotal = 0
+        calificacionPromedio:
+          type: number
+          nullable: true
+          description: Promedio de reseñas visibles de esas salidas; null si no hay
+        resenasVisibles: { type: integer }

@@ -1,0 +1,31 @@
+# Dependencias
+node_modules/
+
+# Secretos (la URI de Atlas y el JWT_SECRET viven SOLO aquí)
+.env
+.env.*
+!.env.example
+
+# Builds
+dist/
+www/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Android / Capacitor
+app/android/.gradle/
+app/android/app/build/
+app/android/build/
+app/android/local.properties
+app/android/.idea/
+*.keystore
+*.jks
+
+# Editor / SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+npm-debug.log*
