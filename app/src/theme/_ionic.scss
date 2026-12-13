@@ -1,0 +1,86 @@
+// Mapeo de la paleta a las variables de color de Ionic (con -rgb, -contrast, -shade, -tint).
+// Modo oscuro por defecto (hace brillar el vidrio); `body.tema-claro` activa el claro.
+
+@mixin color-ionic($nombre, $base, $rgb, $contraste, $contraste-rgb, $shade, $tint) {
+  --ion-color-#{$nombre}: #{$base};
+  --ion-color-#{$nombre}-rgb: #{$rgb};
+  --ion-color-#{$nombre}-contrast: #{$contraste};
+  --ion-color-#{$nombre}-contrast-rgb: #{$contraste-rgb};
+  --ion-color-#{$nombre}-shade: #{$shade};
+  --ion-color-#{$nombre}-tint: #{$tint};
+}
+
+:root {
+  // primary = azul (relleno accesible con texto blanco)
+  @include color-ionic(primary, #1d66e2, '29, 102, 226', #ffffff, '255, 255, 255', #14479f, #3475e5);
+  // secondary = cian (agua y costa) con texto oscuro
+  @include color-ionic(secondary, #34cde5, '52, 205, 229', #0e1b2e, '14, 27, 46', #148c9f, #78deee);
+  // tertiary = ámbar (oro de Zaruma/Portovelo) con texto oscuro
+  @include color-ionic(tertiary, #e5a434, '229, 164, 52', #0e1b2e, '14, 27, 46', #9f6c14, #eec278);
+  @include color-ionic(success, #34e5a4, '52, 229, 164', #0e1b2e, '14, 27, 46', #149f6c, #78eec2);
+  @include color-ionic(warning, #e5a434, '229, 164, 52', #0e1b2e, '14, 27, 46', #9f6c14, #eec278);
+  @include color-ionic(danger, #d91c61, '217, 28, 97', #ffffff, '255, 255, 255', #9f1447, #e53475);
+  @include color-ionic(medium, #a9b8d6, '169, 184, 214', #0e1b2e, '14, 27, 46', #7f8fb0, #c3cfe6);
+  @include color-ionic(light, #eaf2ff, '234, 242, 255', #0e1b2e, '14, 27, 46', #c9d3e6, #f3f7fb);
+  @include color-ionic(dark, #111c3d, '17, 28, 61', #eaf2ff, '234, 242, 255', #0b1430, #1a2852);
+
+  // ── Modo oscuro (por defecto) ──
+  --ion-background-color: var(--re-noche);
+  --ion-background-color-rgb: 11, 20, 48;
+  --ion-text-color: var(--re-texto-oscuro);
+  --ion-text-color-rgb: 234, 242, 255;
+  --ion-item-background: transparent;
+  --ion-toolbar-background: transparent;
+  --ion-toolbar-color: var(--re-texto-oscuro);
+  --ion-tab-bar-background: transparent;
+  --ion-border-color: rgba(234, 242, 255, 0.14);
+  --ion-placeholder-color: var(--re-texto-oscuro-suave);
+  --ion-font-family: var(--re-fuente-texto);
+
+  // Texto de color según el fondo (los componentes usan estas, no la base)
+  --re-texto: var(--re-texto-oscuro);
+  --re-texto-suave: var(--re-texto-oscuro-suave);
+  --re-enlace: var(--re-blue-tint);
+  --re-texto-mint: var(--re-mint);
+  --re-texto-cyan: var(--re-cyan);
+  --re-texto-amber: var(--re-amber);
+  --re-texto-magenta: var(--re-magenta-tint);
+  --re-texto-blue: var(--re-blue-tint);
+
+  // Vidrio en oscuro
+  --re-vidrio-fondo: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+  --re-vidrio-fallback: rgba(17, 28, 61, 0.94);
+  --re-vidrio-borde: linear-gradient(140deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08) 38%, rgba(120, 222, 238, 0.12) 70%, rgba(255, 255, 255, 0.22));
+  --re-vidrio-reflejo: radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, 0.18), transparent 46%);
+  --re-vidrio-sombra: 0 18px 40px -22px rgba(var(--re-blue-rgb), 0.55), 0 2px 6px -2px rgba(0, 0, 0, 0.35);
+  --re-sobre-vidrio: rgba(255, 255, 255, 0.06);
+  --re-velo-barra: rgba(11, 20, 48, 0.74); // capa bajo el vidrio de barras: el texto que pasa debajo no compite
+}
+
+body.tema-claro {
+  --ion-background-color: var(--re-niebla);
+  --ion-background-color-rgb: 243, 247, 251;
+  --ion-text-color: var(--re-texto-claro);
+  --ion-text-color-rgb: 14, 27, 46;
+  --ion-toolbar-color: var(--re-texto-claro);
+  --ion-border-color: rgba(14, 27, 46, 0.12);
+  --ion-placeholder-color: var(--re-texto-claro-suave);
+  @include color-ionic(medium, #4a5b75, '74, 91, 117', #ffffff, '255, 255, 255', #3a4860, #5e6f89);
+
+  --re-texto: var(--re-texto-claro);
+  --re-texto-suave: var(--re-texto-claro-suave);
+  --re-enlace: var(--re-blue-texto-claro);
+  --re-texto-mint: var(--re-mint-texto-claro);
+  --re-texto-cyan: var(--re-cyan-texto-claro);
+  --re-texto-amber: var(--re-amber-texto-claro);
+  --re-texto-magenta: var(--re-magenta-texto-claro);
+  --re-texto-blue: var(--re-blue-texto-claro);
+
+  --re-vidrio-fondo: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+  --re-vidrio-fallback: rgba(255, 255, 255, 0.96);
+  --re-vidrio-borde: linear-gradient(140deg, rgba(255, 255, 255, 0.95), rgba(14, 27, 46, 0.08) 45%, rgba(52, 117, 229, 0.18));
+  --re-vidrio-reflejo: radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, 0.9), transparent 50%);
+  --re-vidrio-sombra: 0 18px 40px -24px rgba(var(--re-blue-rgb), 0.45), 0 2px 6px -3px rgba(14, 27, 46, 0.18);
+  --re-sobre-vidrio: rgba(14, 27, 46, 0.05);
+  --re-velo-barra: rgba(243, 247, 251, 0.8);
+}

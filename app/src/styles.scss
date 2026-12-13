@@ -1,0 +1,41 @@
+// CSS base de Ionic 7
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/flex-utils.css';
+@import '@ionic/angular/css/display.css';
+
+// Sistema de diseño Rutas de El Oro
+@import 'theme/tokens';
+@import 'theme/ionic';
+@import 'theme/tipografia';
+@import 'theme/vidrio';
+@import 'theme/componentes';
+
+// El fondo vivo va detrás del contenido: ion-content transparente para que el vidrio lo refracte.
+ion-content {
+  --background: transparent;
+}
+
+ion-app {
+  background: var(--ion-background-color);
+}
+
+:focus-visible {
+  outline: 2px solid var(--re-texto-cyan);
+  outline-offset: 2px;
+}
+
+.solo-lector {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

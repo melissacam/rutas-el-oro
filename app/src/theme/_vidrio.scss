@@ -1,0 +1,120 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Liquid Glass
+// Reglas de rendimiento en Android:
+//  1. Solo superficies "de primer nivel" llevan backdrop-filter (tarjetas, header, tab bar, hojas).
+//  2. Nunca vidrio sobre vidrio: un .vidrio dentro de otro pierde el blur y queda como capa tenue.
+//  3. Sin soporte de backdrop-filter → fondo casi opaco (legible igual).
+//  4. Las listas largas usan .vidrio--ligero (sin blur, solo gradiente) para no recalcular el desenfoque.
+// ─────────────────────────────────────────────────────────────────────────────
+
+@mixin vidrio($blur: 20px) {
+  position: relative;
+  isolation: isolate;
+  background: var(--re-vidrio-fondo);
+  -webkit-backdrop-filter: blur($blur) saturate(160%);
+  backdrop-filter: blur($blur) saturate(160%);
+  box-shadow: var(--re-vidrio-sombra);
+
+  // Borde de 1 px con gradiente: highlight especular arriba-izquierda
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--re-vidrio-borde);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  // Reflejo interno
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--re-vidrio-reflejo);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--re-vidrio-fallback);
+  }
+}
+
+.vidrio {
+  @include vidrio();
+}
+
+// Sin desenfoque: para elementos repetidos en listas largas
+.vidrio--ligero {
+  @include vidrio();
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--re-vidrio-fondo), var(--re-vidrio-fallback);
+}
+
+// Regla 2: no anidar vidrio
+.vidrio .vidrio,
+.vidrio .vidrio--ligero {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--re-sobre-vidrio);
+  box-shadow: none;
+}
+
+// ─────────── Formas orgánicas ───────────
+
+// Tarjeta con radios asimétricos y borde inferior en "ola"
+.tarjeta-organica {
+  border-radius: var(--re-radio-tarjeta);
+  overflow: hidden;
+}
+
+.borde-ola {
+  // recorta el borde inferior con una ola suave (se repite a lo ancho)
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 12px) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0h80v4c-10 0-10 8-20 8S50 4 40 4 30 12 20 12 10 4 0 4z'/%3E%3C/svg%3E") bottom / 80px 12px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 12px) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0h80v4c-10 0-10 8-20 8S50 4 40 4 30 12 20 12 10 4 0 4z'/%3E%3C/svg%3E") bottom / 80px 12px repeat-x;
+}
+
+// Imagen con máscara de "piedra de río"
+.mascara-organica {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160' preserveAspectRatio='none'%3E%3Cpath d='M18 26C34 6 78 2 118 6s72 10 78 42-2 70-24 88-70 22-110 18S4 140 2 104 2 46 18 26z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160' preserveAspectRatio='none'%3E%3Cpath d='M18 26C34 6 78 2 118 6s72 10 78 42-2 70-24 88-70 22-110 18S4 140 2 104 2 46 18 26z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+// ─────────── Microinteracciones ───────────
+
+.presionable {
+  transition:
+    transform var(--re-dur) var(--re-ease),
+    box-shadow var(--re-dur) var(--re-ease),
+    filter var(--re-dur) var(--re-ease);
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    transform: scale(0.97);
+    filter: brightness(1.06);
+    box-shadow:
+      var(--re-vidrio-sombra),
+      0 0 0 1.5px rgba(var(--re-cyan-rgb), 0.55),
+      0 0 22px -4px rgba(var(--re-cyan-rgb), 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presionable {
+    transition: none;
+    &:active {
+      transform: none;
+    }
+  }
+}

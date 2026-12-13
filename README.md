@@ -17,6 +17,19 @@ Caso de estudio de Programación Móvil. Es una app Ionic + Angular para explora
 - [Modelo de datos y decisiones de consistencia](docs/modelo-datos.md)
 - [Diagramas: ER, estados de Destino, Reserva y Salida, secuencias de la demo](docs/diagramas.md)
 - [Contrato OpenAPI 3](docs/openapi.yaml). También se sirve en `/api/docs` cuando la API corre.
+- [Sistema visual: paleta, contraste, vidrio y componentes](docs/diseno.md)
+
+## App (avance de la Fase 4)
+
+```bash
+cd app
+npm install
+npm start          # http://localhost:8100/style-guide
+npm run typecheck
+npx ng build       # genera www/
+```
+
+**Aviso de seguridad (dependencias).** `npm audit --omit=dev` reporta vulnerabilidades en Angular 16, que ya no tiene soporte. Las correcciones existen solo en Angular 20 o posterior, y esas versiones no son compatibles con Ionic 7.2.0, que el enunciado exige en versión exacta. Para reducir el riesgo, la app nunca usa `[innerHTML]`, `bypassSecurityTrust*` ni HTML construido con datos de la API o del usuario: todo se muestra con interpolación, que Angular escapa. Los iconos SVG son constantes del código.
 
 ## API (avance de la Fase 2)
 

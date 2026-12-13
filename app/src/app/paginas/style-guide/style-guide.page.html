@@ -1,0 +1,267 @@
+<ion-header class="header-vidrio ion-no-border">
+  <ion-toolbar>
+    <ion-title><span class="titulo-header">Guía de estilo</span></ion-title>
+    <ion-buttons slot="end">
+      <ion-toggle
+        class="tema"
+        [checked]="temaClaro"
+        (ionChange)="alternarTema($any($event).detail.checked)"
+        labelPlacement="start"
+        aria-label="Tema claro"
+      >Claro</ion-toggle>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" [scrollEvents]="true" reHeaderCondensable>
+  <main class="guia">
+    <!-- Portada -->
+    <section class="portada">
+      <p class="eyebrow">Rutas de El Oro · sistema visual</p>
+      <h1 class="display display-xl">Del manglar a la parte alta, en una sola ruta.</h1>
+      <p class="texto-suave">
+        Vidrio líquido sobre un fondo que se mueve despacio, formas de río y de cerro, e iconos dibujados
+        para la provincia. Esta página es la referencia antes de construir las pantallas.
+      </p>
+    </section>
+
+    <!-- Paleta -->
+    <section class="bloque">
+      <h2 class="display display-m">Paleta y contraste</h2>
+      <p class="texto-suave">Contraste WCAG medido sobre el fondo oscuro <span class="cifra">#0B1430</span> y la variante usada como texto sobre el claro <span class="cifra">#F3F7FB</span>.</p>
+      <div class="paleta">
+        <article class="muestra vidrio--ligero" *ngFor="let c of paleta">
+          <div class="muestra__color" [style.background]="c.hex">
+            <span class="muestra__tint" [style.background]="'var(' + c.variable + '-tint)'"></span>
+            <span class="muestra__shade" [style.background]="'var(' + c.variable + '-shade)'"></span>
+          </div>
+          <div class="muestra__datos">
+            <strong>{{ c.nombre }}</strong>
+            <span class="cifra">{{ c.hex }}</span>
+            <small><span class="etq">Oscuro</span> {{ c.sobreOscuro }}</small>
+            <small><span class="etq">Claro</span> {{ c.sobreClaro }}</small>
+          </div>
+        </article>
+      </div>
+      <p class="nota">
+        Botones con texto blanco usan rellenos ajustados: azul <span class="cifra">#1D66E2</span> (5.18:1) y magenta
+        <span class="cifra">#D91C61</span> (4.90:1). Texto principal <span class="cifra">#EAF2FF</span> sobre fondo: 16.11:1.
+      </p>
+    </section>
+
+    <!-- Tipografía -->
+    <section class="bloque vidrio tarjeta-organica tipografia">
+      <p class="eyebrow">Bricolage Grotesque + Plus Jakarta Sans · locales, sin red</p>
+      <p class="display display-xl">Zaruma</p>
+      <p class="display display-l">Isla Jambelí al atardecer</p>
+      <p class="display display-m">Bosque Petrificado de Puyango</p>
+      <p>
+        Texto de lectura para descripciones: la salida parte del muelle de Puerto Bolívar a las 08:00, el recorrido dura
+        unas tres horas e incluye guía local. Lleva bloqueador y agua.
+      </p>
+      <p class="texto-suave">Texto secundario: actualizado el 13 de diciembre, 10:42.</p>
+      <p>Cifras tabulares: <span class="cifra">12 cupos · $ 25,00 · 4,6</span> · <a class="enlace" href="#">Ver condiciones</a></p>
+    </section>
+
+    <!-- Iconos -->
+    <section class="bloque">
+      <h2 class="display display-m">Iconos propios</h2>
+      <p class="texto-suave">Dibujados para la provincia; Ionicons solo para cerrar y volver.</p>
+      <div class="iconos-region">
+        <figure *ngFor="let i of iconosRegion" class="icono-grande">
+          <re-icono [nombre]="i" />
+          <figcaption>{{ i }}</figcaption>
+        </figure>
+      </div>
+      <div class="iconos">
+        <figure *ngFor="let i of iconos">
+          <re-icono [nombre]="i" />
+          <figcaption>{{ i }}</figcaption>
+        </figure>
+        <figure>
+          <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          <figcaption>cerrar (Ionicons)</figcaption>
+        </figure>
+        <figure>
+          <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+          <figcaption>volver (Ionicons)</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Botones -->
+    <section class="bloque">
+      <h2 class="display display-m">Botones</h2>
+      <div class="fila">
+        <ion-button color="primary" (click)="simularCarga()" [disabled]="cargando">
+          <ion-spinner *ngIf="cargando" name="crescent" slot="start"></ion-spinner>
+          <re-icono *ngIf="!cargando" nombre="boleto" slot="start" />
+          {{ cargando ? 'Reservando…' : 'Reservar cupo' }}
+        </ion-button>
+        <ion-button class="boton-vidrio">
+          <re-icono nombre="ruta" slot="start" />
+          Agregar a mi ruta
+        </ion-button>
+        <ion-button fill="outline" color="secondary">Ver en el mapa</ion-button>
+      </div>
+      <div class="fila">
+        <ion-button color="danger">
+          <re-icono nombre="cancelada" slot="start" />
+          Cancelar reserva
+        </ion-button>
+        <ion-button fill="clear" color="secondary">Ahora no</ion-button>
+        <ion-button disabled>Sin cupos</ion-button>
+      </div>
+    </section>
+
+    <!-- Tarjeta y chips -->
+    <section class="bloque">
+      <h2 class="display display-m">Tarjeta de destino</h2>
+      <article class="destino vidrio tarjeta-organica borde-ola presionable" tabindex="0" aria-label="Isla Jambelí, Santa Rosa">
+        <div class="destino__foto mascara-organica">
+          <re-icono nombre="manglar" />
+        </div>
+        <div class="destino__cuerpo">
+          <div class="destino__meta">
+            <span class="chip chip--gota"><re-icono nombre="manglar" />Manglar y playa</span>
+            <re-estado estado="PUBLICADO" />
+          </div>
+          <h3 class="display">Isla Jambelí</h3>
+          <p class="texto-suave">Santa Rosa · 35 min en lancha desde Puerto Bolívar</p>
+          <div class="destino__pie">
+            <re-calificacion [valor]="4" />
+            <span class="cifra">4,6 · 28 reseñas</span>
+          </div>
+          <div class="destino__pie">
+            <span class="dato"><re-icono nombre="calendario" />Sáb 20 dic</span>
+            <span class="dato"><re-icono nombre="grupo" />1 cupo</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Filtros -->
+    <section class="bloque">
+      <h2 class="display display-m">Filtros</h2>
+      <div class="chips" role="group" aria-label="Categorías">
+        <button
+          *ngFor="let c of categorias"
+          type="button"
+          class="chip chip--pildora"
+          [class.chip--activo]="seleccionadas.has(c.id)"
+          [attr.aria-pressed]="seleccionadas.has(c.id)"
+          (click)="alternarCategoria(c.id)"
+        >
+          <re-icono [nombre]="c.icono" />{{ c.texto }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Campos -->
+    <section class="bloque vidrio tarjeta-organica formulario">
+      <h2 class="display display-m">Campos</h2>
+      <div class="campo">
+        <ion-input label="Nombre completo" labelPlacement="floating" fill="outline" value="Daniela Ramírez" autocomplete="name"></ion-input>
+        <p class="campo__ayuda"><re-icono nombre="perfil" />Así te verán los operadores.</p>
+      </div>
+      <div class="campo">
+        <ion-input
+          label="Correo"
+          labelPlacement="floating"
+          fill="outline"
+          type="email"
+          inputmode="email"
+          [value]="correo"
+          [class.ion-invalid]="correoInvalido"
+          [class.ion-touched]="correoTocado"
+          [attr.aria-invalid]="correoInvalido"
+          aria-describedby="error-correo"
+          (ionInput)="alEscribirCorreo($event)"
+        ></ion-input>
+        <p *ngIf="correoInvalido" id="error-correo" class="campo__error" role="alert">
+          <re-icono nombre="alerta" />Revisa el correo: le falta el dominio, por ejemplo .com o .ec
+        </p>
+      </div>
+      <div class="campo">
+        <ion-textarea label="Tu reseña" labelPlacement="floating" fill="outline" [autoGrow]="true" [counter]="true" [maxlength]="500"
+          value="La caminata por el manglar vale la pena; el guía conoce cada raíz."></ion-textarea>
+      </div>
+      <div class="campo calificar">
+        <span id="etq-calif">¿Cómo te fue?</span>
+        <re-calificacion [editable]="true" [(valor)]="calificacion" etiqueta="Calificación de la visita" />
+        <span class="cifra">{{ calificacion ?? '—' }}/5</span>
+      </div>
+    </section>
+
+    <!-- Estados -->
+    <section class="bloque">
+      <h2 class="display display-m">Estados</h2>
+      <p class="texto-suave">Siempre texto + icono + color: nunca solo color.</p>
+      <h3 class="subtitulo">Destino</h3>
+      <div class="fila"><re-estado *ngFor="let e of estadosDestino" [estado]="e" /></div>
+      <h3 class="subtitulo">Salida y reserva</h3>
+      <div class="fila"><re-estado *ngFor="let e of estadosReserva" [estado]="e" /></div>
+      <h3 class="subtitulo">Reseñas sin conexión</h3>
+      <div class="fila"><re-estado *ngFor="let e of estadosCola" [estado]="e" /></div>
+
+      <div class="aviso vidrio--ligero" role="status">
+        <re-icono nombre="sinRed" />
+        <div>
+          <strong>Estás sin conexión</strong>
+          <p>Tu ruta sigue disponible. Actualizado: 13 dic 2026, 10:42.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Carga, vacío, error -->
+    <section class="bloque">
+      <h2 class="display display-m">Cargando, vacío y error</h2>
+      <div class="esqueleto vidrio--ligero tarjeta-organica" aria-busy="true" aria-label="Cargando destinos">
+        <ion-skeleton-text [animated]="true" class="esqueleto__foto"></ion-skeleton-text>
+        <div class="esqueleto__lineas">
+          <ion-skeleton-text [animated]="true" style="width: 70%"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" style="width: 45%"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" style="width: 55%"></ion-skeleton-text>
+        </div>
+      </div>
+      <div class="vidrio tarjeta-organica estados-demo">
+        <re-estado-vacio
+          titulo="Tu ruta todavía está en blanco"
+          texto="Guarda destinos desde Explorar y ordénalos a tu gusto; quedan disponibles aunque no tengas señal."
+        >
+          <ion-button class="boton-vidrio"><re-icono nombre="brujula" slot="start" />Explorar destinos</ion-button>
+        </re-estado-vacio>
+      </div>
+      <div class="vidrio tarjeta-organica estados-demo">
+        <re-estado-vacio
+          variante="sin-red"
+          titulo="No pudimos traer las salidas"
+          texto="Parece que no hay conexión. Las reservas solo se hacen en línea."
+        >
+          <ion-button color="primary">Reintentar</ion-button>
+        </re-estado-vacio>
+      </div>
+    </section>
+
+    <!-- Tab bar -->
+    <section class="bloque">
+      <h2 class="display display-m">Barra de pestañas</h2>
+      <p class="texto-suave">Flota sobre el contenido; en las pantallas reales queda fija abajo.</p>
+      <div class="tab-demo">
+        <nav class="tab-bar-pildora vidrio" aria-label="Navegación principal (demostración)">
+          <button
+            *ngFor="let p of pestanas; let i = index"
+            type="button"
+            class="tab-pildora"
+            [class.activa]="i === pestanaActiva"
+            [attr.aria-current]="i === pestanaActiva ? 'page' : null"
+            (click)="pestanaActiva = i"
+          >
+            <re-icono [nombre]="p.icono" />
+            <span>{{ p.texto }}</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+  </main>
+</ion-content>

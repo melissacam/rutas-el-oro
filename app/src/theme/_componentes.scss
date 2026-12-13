@@ -1,0 +1,239 @@
+// Estilos globales de componentes Ionic adaptados al sistema (botones, campos, chips, tab bar, header).
+
+// ─────────── Botones ───────────
+ion-button {
+  --border-radius: var(--re-radio-boton);
+  --padding-start: 1.25rem;
+  --padding-end: 1.25rem;
+  --box-shadow: none;
+  min-height: 48px; // objetivo táctil
+  font-family: var(--re-fuente-texto);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  transition: transform var(--re-dur) var(--re-ease), filter var(--re-dur) var(--re-ease);
+
+  &:active:not(.button-disabled) {
+    transform: scale(0.97);
+    filter: brightness(1.08);
+  }
+
+  re-icono[slot='start'] {
+    font-size: 1.3em;
+    margin-inline-end: 0.5rem;
+  }
+  re-icono[slot='end'] {
+    font-size: 1.3em;
+    margin-inline-start: 0.5rem;
+  }
+
+  &.button-solid {
+    --box-shadow: 0 12px 26px -14px rgba(var(--ion-color-base-rgb, var(--re-blue-rgb)), 0.9);
+  }
+
+  // Botón de vidrio (secundario)
+  &.boton-vidrio {
+    --background: var(--re-vidrio-fondo);
+    --background-activated: rgba(255, 255, 255, 0.18);
+    --color: var(--re-texto);
+    --border-width: 0;
+    --box-shadow: var(--re-vidrio-sombra);
+    position: relative;
+    border-radius: var(--re-radio-boton);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: var(--re-vidrio-borde);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      pointer-events: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ion-button {
+    transition: none;
+    &:active {
+      transform: none !important;
+    }
+  }
+}
+
+// ─────────── Campos ───────────
+.campo {
+  display: block;
+  margin-bottom: 1rem;
+
+  ion-input,
+  ion-textarea,
+  ion-select {
+    --background: var(--re-sobre-vidrio);
+    --border-radius: var(--re-radio-campo);
+    --border-color: var(--ion-border-color);
+    --highlight-color-focused: var(--re-texto-cyan);
+    --padding-start: 1rem;
+    --padding-end: 1rem;
+    border-radius: var(--re-radio-campo);
+    font-size: 1rem;
+  }
+
+  .campo__ayuda,
+  .campo__error {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.35rem 0.4rem 0;
+    font-size: 0.85rem;
+  }
+
+  .campo__ayuda {
+    color: var(--re-texto-suave);
+  }
+
+  .campo__error {
+    color: var(--re-texto-magenta);
+    font-weight: 600;
+  }
+}
+
+// ─────────── Chips ───────────
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.35rem 0.9rem 0.35rem 0.7rem;
+  border: 1px solid var(--ion-border-color);
+  background: var(--re-sobre-vidrio);
+  color: var(--re-texto);
+  font: 600 0.88rem/1 var(--re-fuente-texto);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--re-dur) var(--re-ease), border-color var(--re-dur) var(--re-ease),
+    transform var(--re-dur) var(--re-ease);
+
+  re-icono {
+    font-size: 1.15rem;
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--re-texto-cyan);
+    outline-offset: 2px;
+  }
+}
+
+.chip--gota {
+  border-radius: var(--re-radio-gota);
+}
+
+.chip--pildora {
+  border-radius: var(--re-radio-pildora);
+}
+
+.chip--activo {
+  background: linear-gradient(135deg, rgba(var(--re-cyan-rgb), 0.28), rgba(var(--re-blue-rgb), 0.28));
+  border-color: rgba(var(--re-cyan-rgb), 0.7);
+  box-shadow: 0 0 18px -6px rgba(var(--re-cyan-rgb), 0.8);
+}
+
+// ─────────── Header translúcido que se condensa ───────────
+ion-header.header-vidrio {
+  ion-toolbar {
+    --background: transparent;
+    --border-width: 0;
+    --min-height: 64px;
+    transition: --min-height var(--re-dur) var(--re-ease);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--re-vidrio-fondo), var(--re-velo-barra);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    border-bottom: 1px solid var(--ion-border-color);
+    opacity: 0;
+    transition: opacity var(--re-dur) var(--re-ease);
+  }
+
+  .titulo-header {
+    font-family: var(--re-fuente-display);
+    font-weight: 750;
+    font-size: 1.75rem;
+    letter-spacing: -0.02em;
+    transition: font-size var(--re-dur) var(--re-ease);
+  }
+
+  &.condensado {
+    &::before {
+      opacity: 1;
+    }
+    ion-toolbar {
+      --min-height: 52px;
+    }
+    .titulo-header {
+      font-size: 1.15rem;
+    }
+  }
+}
+
+// ─────────── Barra de pestañas flotante tipo píldora ───────────
+.tab-bar-pildora,
+ion-tab-bar.tab-bar-pildora {
+  --background: transparent;
+  --border: 0;
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(12px + var(--ion-safe-area-bottom, 0px));
+  height: 68px;
+  border-radius: 34px 38px 34px 30px / 34px 30px 38px 34px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  contain: layout style;
+}
+
+.tab-pildora,
+ion-tab-button.tab-pildora {
+  --color: var(--re-texto-suave);
+  --color-selected: var(--re-texto);
+  --background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  padding: 8px 10px;
+  border-radius: 22px;
+  color: var(--re-texto-suave);
+  font: 650 0.72rem/1 var(--re-fuente-texto);
+  background: transparent;
+  border: 0;
+  transition: background var(--re-dur) var(--re-ease), color var(--re-dur) var(--re-ease);
+
+  re-icono {
+    font-size: 1.5rem;
+  }
+
+  &.activa,
+  &.tab-selected {
+    color: var(--re-texto);
+    background: linear-gradient(135deg, rgba(var(--re-cyan-rgb), 0.24), rgba(var(--re-blue-rgb), 0.24));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+}

@@ -1,0 +1,80 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Tokens de Rutas de El Oro — paleta Double Split Complementary
+//
+// Cada color tiene:
+//   base   → brillos, bordes, decoración, rellenos con texto oscuro
+//   tint   → +15 % luminosidad (hover, y TEXTO de color sobre fondo oscuro)
+//   shade  → −20 % luminosidad (pressed)
+//   texto-claro → −30 %: único que llega a WCAG AA (≥ 4.5:1) como texto sobre #F3F7FB
+//   relleno → fondo de botón con texto blanco ≥ 4.5:1 (solo azul y magenta lo necesitan)
+//
+// Contrastes medidos (docs/diseno.md):
+//   sobre #0B1430 → mint 11.1 · cyan 9.5 · amber 8.4 · blue-tint 7.2 · magenta-tint 6.8
+//   sobre #F3F7FB → mint-texto 5.6 · cyan-texto 6.3 · amber-texto 7.0 · blue-shade 8.0 · magenta-shade 7.3
+// ─────────────────────────────────────────────────────────────────────────────
+
+:root {
+  // Base
+  --re-mint: #34e5a4;
+  --re-cyan: #34cde5;
+  --re-blue: #3475e5;
+  --re-magenta: #e53475;
+  --re-amber: #e5a434;
+
+  --re-mint-rgb: 52, 229, 164;
+  --re-cyan-rgb: 52, 205, 229;
+  --re-blue-rgb: 52, 117, 229;
+  --re-magenta-rgb: 229, 52, 117;
+  --re-amber-rgb: 229, 164, 52;
+
+  // Tintes (+15 % L)
+  --re-mint-tint: #78eec2;
+  --re-cyan-tint: #78deee;
+  --re-blue-tint: #78a3ee;
+  --re-magenta-tint: #ee78a3;
+  --re-amber-tint: #eec278;
+
+  // Sombras (−20 % L)
+  --re-mint-shade: #149f6c;
+  --re-cyan-shade: #148c9f;
+  --re-blue-shade: #14479f;
+  --re-magenta-shade: #9f1447;
+  --re-amber-shade: #9f6c14;
+
+  // Texto de color sobre fondo claro (−30 % L; AA)
+  --re-mint-texto-claro: #0f714d;
+  --re-cyan-texto-claro: #0f6471;
+  --re-amber-texto-claro: #714d0f;
+  --re-blue-texto-claro: #14479f;
+  --re-magenta-texto-claro: #9f1447;
+
+  // Rellenos accesibles con texto blanco
+  --re-blue-relleno: #1d66e2; // 5.18:1
+  --re-magenta-relleno: #d91c61; // 4.90:1
+
+  // Neutros derivados del azul de la paleta (misma tonalidad, baja saturación)
+  --re-noche: #0b1430;
+  --re-noche-2: #111c3d;
+  --re-noche-3: #1a2852;
+  --re-niebla: #f3f7fb;
+  --re-niebla-2: #e6edf6;
+  --re-texto-oscuro: #eaf2ff; // 16.1:1 sobre noche
+  --re-texto-oscuro-suave: #a9b8d6; // 9.1:1
+  --re-texto-claro: #0e1b2e; // 16.1:1 sobre niebla
+  --re-texto-claro-suave: #4a5b75; // 6.4:1
+
+  // Tipografía (empaquetada en node_modules/@fontsource-variable: funciona sin red)
+  --re-fuente-display: 'Bricolage Grotesque Variable', 'Trebuchet MS', system-ui, sans-serif;
+  --re-fuente-texto: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+
+  // Formas orgánicas
+  --re-radio-tarjeta: 30px 44px 30px 40px / 36px 30px 42px 30px;
+  --re-radio-boton: 22px 26px 22px 18px / 22px 20px 24px 20px;
+  --re-radio-gota: 999px 999px 999px 6px;
+  --re-radio-pildora: 999px;
+  --re-radio-campo: 18px 22px 18px 22px;
+
+  // Movimiento
+  --re-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --re-dur: 220ms;
+}

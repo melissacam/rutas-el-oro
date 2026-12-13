@@ -1,0 +1,68 @@
+// Display expresiva (Bricolage Grotesque, eje óptico) + texto legible (Plus Jakarta Sans).
+// Ambas variables y empaquetadas: angular.json copia sus .woff2 al build.
+
+html {
+  font-family: var(--re-fuente-texto);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  color: var(--re-texto);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.display,
+h1,
+h2,
+h3 {
+  font-family: var(--re-fuente-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  margin: 0;
+}
+
+h1,
+.display-xl {
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  font-weight: 760;
+}
+
+h2,
+.display-l {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+h3,
+.display-m {
+  font-size: 1.2rem;
+  font-weight: 680;
+}
+
+.eyebrow {
+  font-family: var(--re-fuente-texto);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--re-texto-suave);
+}
+
+.texto-suave {
+  color: var(--re-texto-suave);
+}
+
+.cifra {
+  font-family: var(--re-fuente-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+a,
+.enlace {
+  color: var(--re-enlace);
+  text-underline-offset: 3px;
+}
