@@ -64,7 +64,7 @@ erDiagram
     RESENA {
         ObjectId _id PK
         ObjectId reservaId FK,UK
-        string clientId UK "UUID del borrador"
+        string clientId "UK con visitanteId; UUID del borrador"
         ObjectId visitanteId FK
         ObjectId destinoId FK
         ObjectId salidaId FK
@@ -110,6 +110,8 @@ stateDiagram-v2
     note right of BORRADOR
         Solo aquí el operador dueño
         puede editar el contenido.
+        Las salidas se programan y
+        editan también en PUBLICADO.
     end note
     note right of PUBLICADO
         Único estado visible
@@ -136,7 +138,7 @@ stateDiagram-v2
     note right of CONFIRMADA
         Sin cupos suficientes o con
         reservas cerradas no se crea:
-        409 CUPOS_AGOTADOS / RESERVAS_CERRADAS
+        409 SIN_CUPOS / RESERVAS_CERRADAS
     end note
 ```
 
@@ -170,14 +172,15 @@ sequenceDiagram
     and
         B->>API: POST /reservas {salidaId, cupos:1}<br/>Idempotency-Key: k2
     end
+    Note over API,DB: session.withTransaction(): WriteConflict se reintenta, nunca 500
     API->>DB: findOneAndUpdate({_id, cuposDisponibles>=1, cierre>now}, $inc -1)
     DB-->>API: salida (cupos 1 → 0)
     API->>DB: insert reserva + clave k1 · commit
     API-->>A: 201 Created (reserva CONFIRMADA)
     API->>DB: findOneAndUpdate({_id, cuposDisponibles>=1, ...})
     DB-->>API: null (sin coincidencia)
-    API->>DB: guarda clave k2 → 409
-    API-->>B: 409 CUPOS_AGOTADOS
+    API->>DB: abort · insertOne clave k2 (409) fuera de la tx
+    API-->>B: 409 SIN_CUPOS
     Note over A,B: Reintento de A con k1 → mismo 201 y mismo cuerpo, sin crear otra reserva
 ```
 
@@ -196,13 +199,13 @@ sequenceDiagram
     Note over App: La app se cierra y se reabre: la cola sigue ahí
     Net-->>App: networkStatusChange(connected)
     loop Reintento con backoff exponencial
-        App->>API: POST /resenas {clientId, reservaId, ...}
+        App->>API: POST /resenas {clientId, reservaId, ...}<br/>(idempotencia antes que elegibilidad)
         alt 201 nueva o 200 ya existía (mismo clientId)
             API-->>App: reseña
             App->>App: estado "Sincronizada"
-        else 4xx (NO_ELEGIBLE, validación, RESENA_YA_EXISTE)
+        else 409 / 422 (NO_ELEGIBLE, validación, RESENA_YA_EXISTE)
             API-->>App: {codigo, mensaje}
-            App->>App: "Requiere corrección (motivo)"<br/>conserva el texto local
+            App->>App: "Requiere corrección (motivo)"<br/>conserva el texto local, sin reintento
         else Error de red / 5xx
             App->>App: sigue "Pendiente", siguiente intento
         end

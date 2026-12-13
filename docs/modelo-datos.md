@@ -41,7 +41,7 @@ El registro público solo crea `VISITANTE`; operadores y admin vienen de la semi
 | historial | subdoc[] | `{ de, a, actorId, fecha, motivo? }` (solo se agrega) |
 
 - La API expone y recibe `coordenadas: { lat, lng }`. Internamente se guarda en GeoJSON porque el índice `2dsphere` exige el orden `[lng, lat]`.
-- Validación: `lat ∈ [-4.10, -2.95]`, `lng ∈ [-80.40, -79.30]` (caja aproximada de la provincia, incluye el archipiélago de Jambelí).
+- Validación: `lat ∈ [-4.10, -2.95]`, `lng ∈ [-80.50, -79.30]` (caja aproximada de la provincia; incluye el archipiélago de Jambelí y la Isla Santa Clara, ≈ −80.44).
 - Cantones: Machala, Arenillas, Atahualpa, Balsas, Chilla, El Guabo, Huaquillas, Las Lajas, Marcabelí, Pasaje, Piñas, Portovelo, Santa Rosa, Zaruma.
 
 Índices:
@@ -81,7 +81,7 @@ El registro público solo crea `VISITANTE`; operadores y admin vienen de la semi
 | Campo | Tipo | Reglas |
 |---|---|---|
 | reservaId | ObjectId → reservas | **único** |
-| clientId | string (UUID v4) | **único**; lo genera la app al crear el borrador |
+| clientId | string (UUID v4) | **único por visitante** (`{visitanteId, clientId}`); lo genera la app al crear el borrador |
 | visitanteId | ObjectId | |
 | destinoId | ObjectId | copia, para listar por destino |
 | salidaId | ObjectId | copia, para los indicadores |
@@ -90,7 +90,7 @@ El registro público solo crea `VISITANTE`; operadores y admin vienen de la semi
 | visible | bool | por defecto `true` |
 | ocultamiento | subdoc? | `{ actorId, fecha, motivo }` cuando se oculta |
 
-Índices: `{ reservaId: 1 }` único, `{ clientId: 1 }` único, `{ destinoId: 1, visible: 1, createdAt: -1 }`, `{ salidaId: 1, visible: 1 }`.
+Índices: `{ reservaId: 1 }` único, `{ visitanteId: 1, clientId: 1 }` único, `{ destinoId: 1, visible: 1, createdAt: -1 }`, `{ salidaId: 1, visible: 1 }`.
 
 ### `claves_idempotencia`
 | Campo | Tipo | Reglas |
@@ -110,7 +110,19 @@ El registro público solo crea `VISITANTE`; operadores y admin vienen de la semi
 Índice: `{ entidad: 1, entidadId: 1, fecha: -1 }`.
 
 ### Itinerario (solo en el dispositivo)
-El itinerario es personal y debe funcionar sin red, así que **no tiene colección**. Se guarda en el almacenamiento local con el espacio de nombres `u:<userId>:itinerario`: `{ destinoId, snapshot del destino, fechaTentativa, orden, actualizadoEn }`.
+El itinerario es personal y debe funcionar sin red, así que **no tiene colección**. Se guarda en el almacenamiento local con el espacio de nombres `u:<userId>:itinerario`. Cada ítem:
+
+```ts
+{
+  destinoId: string;
+  snapshot: { nombre: string; imagen: string | null; canton: Canton }; // copia para mostrarlo sin red
+  fechaTentativa: string | null; // ISO date
+  orden: number;                 // posición tras ion-reorder
+  actualizadoEn: string;         // ISO; se muestra como "Actualizado: <fecha>"
+}
+```
+
+El snapshot se refresca cuando hay red y el destino se vuelve a consultar. Sin red se muestra tal cual, con su fecha de actualización.
 
 ---
 
@@ -126,14 +138,22 @@ salidas.findOneAndUpdate(
   { session, new: true })
 ```
 
-MongoDB aplica el filtro y el `$inc` de forma atómica sobre el documento, así que de dos peticiones simultáneas por 1 cupo solo una coincide. La otra recibe `null` → **409 `CUPOS_AGOTADOS`**. El descuento y el `insert` de la reserva van en la **misma transacción**: si falla la inserción, el cupo no queda "perdido".
+MongoDB aplica el filtro y el `$inc` de forma atómica sobre el documento, así que de dos peticiones simultáneas por 1 cupo solo una coincide. La otra recibe `null` → **409 `SIN_CUPOS`**. El descuento y el `insert` de la reserva van en la **misma transacción**: si falla la inserción, el cupo no queda "perdido".
+
+**Transacción con `session.withTransaction()`.** Con dos transacciones sobre la misma salida, MongoDB aborta una con `WriteConflict`, etiquetado `TransientTransactionError`. `withTransaction()` reintenta el callback completo ante `TransientTransactionError` y `UnknownTransactionCommitResult`. En el reintento, el `findOneAndUpdate` condicional se evalúa con el estado ya confirmado: si el otro se llevó el último cupo, devuelve `null` y el resultado es un **409 `SIN_CUPOS`** limpio. Un conflicto de concurrencia **nunca termina en 500**. Si los reintentos se agotan (límite de 120 s del driver), también se responde 409 `SIN_CUPOS`, pero sin guardar la clave, para que el cliente pueda volver a intentar con la misma.
 
 **D2. La idempotencia está respaldada por un índice único.**
-`POST /reservas` exige el header `Idempotency-Key`. Dentro de la transacción de la reserva se inserta también el documento de `claves_idempotencia` con la respuesta final. Si llega un reintento con la misma clave:
-- con el mismo `requestHash` → se devuelve el `status` y la `respuesta` guardados, sin crear nada;
-- con otro cuerpo → **422 `IDEMPOTENCY_KEY_REUTILIZADA`**.
+`POST /reservas` exige el header `Idempotency-Key`; si falta, responde 400 `IDEMPOTENCY_KEY_REQUERIDA`. Flujo:
 
-Si dos peticiones con la misma clave llegan a la vez, el índice único `{usuarioId, key}` hace que una de las transacciones aborte (E11000 o WriteConflict). Esa petición relee la clave ya confirmada y responde lo mismo que la primera. El 409 por falta de cupos también se guarda (fuera de la transacción abortada), para que el reintento reciba el mismo 409. Los errores 5xx **no** se guardan: el cliente puede reintentarlos.
+1. **Dentro de `withTransaction`**:
+   a. busca `{usuarioId, key}`; si existe, sale del callback y responde lo guardado (paso 3);
+   b. hace el `findOneAndUpdate` condicional de D1; si da `null`, lanza `SinCuposError`, y la transacción aborta sin cambios;
+   c. inserta la reserva;
+   d. inserta la clave con `{ requestHash, status: 201, respuesta }`. Así la reserva y su clave se confirman juntas o no se confirma ninguna.
+2. **409 por falta de cupos**: el registro de la clave con `status: 409` se inserta **fuera** de la transacción abortada, con un `insertOne` normal. Si no, el aborto también lo borraría. Así un reintento con la misma clave recibe el mismo 409.
+3. **Reintento con la misma clave**: con el mismo `requestHash` se devuelve exactamente el `status` y la `respuesta` guardados, con el header `Idempotent-Replayed: true` y sin crear nada. Con otro cuerpo responde **422 `IDEMPOTENCY_KEY_REUTILIZADA`**.
+4. **Dos peticiones simultáneas con la misma clave**: el índice único `{usuarioId, key}` hace fallar a la segunda. Si es `WriteConflict`, `withTransaction` la reintenta y en el paso 1a ya ve la clave confirmada. Si es **E11000** (clave duplicada, no transitorio), se captura y se relee la clave: si ya tiene respuesta, se devuelve; si todavía no es visible, se responde **409 `EN_PROCESO`**, para que el cliente reintente en unos segundos.
+5. Los errores 5xx **no** se guardan: el cliente puede reintentarlos.
 
 **D3. Las transiciones de estado son condicionales.**
 Toda transición usa el estado de origen como filtro: `findOneAndUpdate({ _id, estado: 'CONFIRMADA' }, { $set: { estado: 'CANCELADA' } })`. Solo si devolvió documento se hace `$inc: { cuposDisponibles: +cupos }`, en la misma transacción. Una segunda cancelación no coincide y no libera cupos otra vez; responde **409 `TRANSICION_INVALIDA`**. Lo mismo vale para destinos (`publicar` exige `estado: 'EN_REVISION'`) y para la asistencia.
@@ -141,33 +161,43 @@ Toda transición usa el estado de origen como filtro: `findOneAndUpdate({ _id, e
 **D4. La propiedad se verifica en el servidor, con datos del servidor.**
 `operadorId` se toma del token al crear y nunca del cuerpo. En `salidas` se copia el `operadorId` del destino para comprobar la propiedad en una sola consulta (`{ _id, operadorId: user.id }`). Si no es el dueño, la API responde **403**. Si no existe, **404**. El rol se comprueba con guards de Nest y la propiedad en la capa de servicio.
 
-**D5. Hay restricciones sobre salidas con reservas activas.**
-Si existe una reserva `CONFIRMADA` o `ASISTIDA` en la salida, cambiar `fechaInicio`, `cierreReservas` o `capacidad` responde **409 `SALIDA_CON_RESERVAS`**. Sin reservas activas, cambiar la capacidad reinicia `cuposDisponibles = capacidad`. La verificación y la actualización van en una transacción, para que no se cuele una reserva entre ambas.
-
-**D6. Las reseñas son idempotentes por `clientId` y únicas por reserva.**
-El orden de comprobación es:
-1. ¿Ya existe una reseña con ese `clientId` del mismo visitante? → **200** con la reseña existente (reenvío de la cola).
-2. ¿La reserva es del visitante y está `ASISTIDA`? Si no → **403/422 `NO_ELEGIBLE`**, con un motivo legible.
-3. Se inserta. Si choca con el índice único de `reservaId` (otro borrador para la misma reserva) → **409 `RESENA_YA_EXISTE`**.
-
-Los índices únicos garantizan la regla aunque haya dos envíos simultáneos desde la cola.
-
-**D7. Edición de destinos según su estado.**
-El operador solo edita en `BORRADOR`. Así lo publicado siempre es lo que revisó el admin. Para corregir algo publicado, el admin lo devuelve a borrador con un motivo. `ARCHIVADO` es terminal: no aparece en el catálogo, pero conserva salidas, reservas y reseñas.
-
-**D8. Los indicadores son nulos, no cero, cuando no hay datos.**
+**D5. Indicadores: incluyen destinos archivados y son nulos, no cero, cuando no hay datos.**
 Se calculan con un aggregation pipeline:
-1. `destinos` filtrados por `canton` (índice `{canton, estado}`);
-2. `$lookup` a `salidas` por `{destinoId, fechaInicio}` en el rango de fechas, excluyendo las `CANCELADA`;
+1. `destinos` filtrados por `canton` (índice `{canton, estado}`), **en todos los estados, incluido `ARCHIVADO`**;
+2. `$lookup` a `salidas` por `{destinoId, fechaInicio}` en el rango de fechas, excluyendo las salidas `CANCELADA` (no tienen reservas activas y solo inflarían la capacidad);
 3. `$lookup` a `reservas` por `{salidaId, estado}`;
 4. `$lookup` a `resenas` visibles por `salidaId`.
 
+*Por qué se incluye `ARCHIVADO`:* archivar solo saca el destino del catálogo público. Sus salidas ya ocurrieron y sus reservas y reseñas siguen en el historial. Si se excluyera, la ocupación y la calificación de un periodo pasado cambiarían retroactivamente cada vez que el admin archiva un destino.
+
 `ocupacion = Σ cupos(CONFIRMADA + ASISTIDA) / Σ capacidad`. Si el denominador es 0 → `null`. `calificacionPromedio` es `null` si no hay reseñas visibles. La app muestra "Sin datos" cuando el valor es `null`.
+
+**D6. Las reseñas son idempotentes por `clientId` y únicas por reserva.**
+El orden de comprobación es: **primero la idempotencia, después la elegibilidad.**
+1. ¿Ya existe una reseña con `{visitanteId, clientId}`? → **200** con la reseña existente (reenvío de la cola). Va primero porque, si la reserva cambiara después de sincronizar, el reenvío del mismo borrador debe seguir reconociéndose como ya hecho y no como un error.
+2. ¿La reserva es del visitante y está `ASISTIDA`? Si no → **422 `NO_ELEGIBLE`**, con un motivo legible ("Tu reserva aún no registra asistencia").
+3. Se inserta. Si choca con el índice único de `reservaId` (otro borrador para la misma reserva) → **409 `RESENA_YA_EXISTE`**. Si choca con `{visitanteId, clientId}` (doble envío simultáneo) → se relee y se responde 200 con la existente.
+
+Los índices únicos garantizan la regla aunque haya dos envíos simultáneos desde la cola.
+
+**Comportamiento de la cola en la app:**
+
+| Respuesta | Estado del borrador | ¿Reintenta? |
+|---|---|---|
+| 200 / 201 | Sincronizada | — |
+| 409 / 422 | Requiere corrección (muestra `mensaje`), conserva el texto local | **No**, hasta que el usuario corrija y reenvíe |
+| Error de red / timeout / 5xx | Pendiente | Sí, con backoff exponencial |
+| 401 | Pendiente (pide volver a iniciar sesión) | Tras el login |
+
+**D7. Edición: el bloqueo por estado aplica al Destino, no a sus Salidas.**
+- **Destino:** el operador dueño solo edita el contenido en `BORRADOR`. Así lo publicado siempre es lo que revisó el admin. Para corregir algo publicado, el admin lo devuelve a borrador con un motivo. `ARCHIVADO` es terminal: no aparece en el catálogo, pero conserva salidas, reservas y reseñas.
+- **Salidas:** el operador dueño puede crear y editar salidas de sus destinos en cualquier estado excepto `ARCHIVADO`, **incluido `PUBLICADO`**, que es justamente cuando se venden. Las reservas solo se aceptan si el destino está `PUBLICADO` (409 `SALIDA_NO_DISPONIBLE` si no).
+- **Salidas con reservas activas:** si existe una reserva `CONFIRMADA` o `ASISTIDA`, cambiar `fechaInicio`, `cierreReservas` o `capacidad` responde **409 `SALIDA_CON_RESERVAS`**. Sin reservas activas, cambiar la capacidad reinicia `cuposDisponibles = capacidad`. La verificación y la actualización van en una transacción, para que no se cuele una reserva entre ambas.
 
 ---
 
 ## 3. Formato de error común
 ```json
-{ "statusCode": 409, "codigo": "CUPOS_AGOTADOS", "mensaje": "Ya no quedan cupos suficientes para esta salida.", "detalles": [] }
+{ "statusCode": 409, "codigo": "SIN_CUPOS", "mensaje": "Ya no quedan cupos suficientes para esta salida.", "detalles": [] }
 ```
-La app decide con `codigo`, no con el texto: con un 4xx marca "Requiere corrección" y conserva el borrador; con un error de red o un 5xx deja la operación pendiente en la cola.
+La app decide con `codigo` y `statusCode`, no con el texto. Para las reseñas sigue la tabla de D6: con 409/422 marca "Requiere corrección" y conserva el borrador; con un error de red o un 5xx deja la operación pendiente en la cola.

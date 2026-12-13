@@ -263,7 +263,7 @@ paths:
         '404': { $ref: '#/components/responses/NoEncontrado' }
     post:
       tags: [Salidas]
-      summary: Programar salida (operador dueño del destino; destino no ARCHIVADO)
+      summary: Programar salida (operador dueño). Permitido en cualquier estado del destino salvo ARCHIVADO, incluido PUBLICADO.
       requestBody:
         required: true
         content:
@@ -295,7 +295,7 @@ paths:
         '404': { $ref: '#/components/responses/NoEncontrado' }
     patch:
       tags: [Salidas]
-      summary: Editar salida (operador dueño). Con reservas activas no se puede cambiar fechas ni capacidad → 409 SALIDA_CON_RESERVAS.
+      summary: Editar salida (operador dueño; destino no ARCHIVADO, incluido PUBLICADO). Con reservas activas, cambiar fechas o capacidad → 409 SALIDA_CON_RESERVAS.
       requestBody:
         required: true
         content:
@@ -361,13 +361,15 @@ paths:
   /reservas:
     post:
       tags: [Reservas]
-      summary: Reservar cupos (VISITANTE). Descuento atómico en transacción; idempotente por Idempotency-Key.
+      summary: Reservar cupos (VISITANTE). Descuento atómico en session.withTransaction(); idempotente por Idempotency-Key.
       description: |
         - Misma `Idempotency-Key` y mismo cuerpo → misma respuesta (status y cuerpo), sin crear otra reserva.
-          Se marca con el header `Idempotent-Replayed: true`.
+          Se marca con el header `Idempotent-Replayed: true`. Aplica también a un 409 `SIN_CUPOS` ya registrado.
         - Misma clave con distinto cuerpo → 422 `IDEMPOTENCY_KEY_REUTILIZADA`.
-        - Sin cupos suficientes → 409 `CUPOS_AGOTADOS`; reservas cerradas → 409 `RESERVAS_CERRADAS`;
-          destino no publicado o salida cancelada → 409 `SALIDA_NO_DISPONIBLE`.
+        - Misma clave en vuelo a la vez (E11000 sin respuesta visible aún) → 409 `EN_PROCESO`; reintentar.
+        - Sin cupos suficientes → 409 `SIN_CUPOS`. WriteConflict / TransientTransactionError se reintentan
+          dentro de withTransaction y terminan en 201 o en 409 `SIN_CUPOS`, nunca en 500.
+        - Reservas cerradas → 409 `RESERVAS_CERRADAS`; destino no publicado o salida cancelada → 409 `SALIDA_NO_DISPONIBLE`.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -462,9 +464,12 @@ paths:
       tags: [Reseñas]
       summary: Crear reseña (VISITANTE titular de una reserva ASISTIDA). Idempotente por clientId.
       description: |
-        - Nueva → 201. Mismo `clientId` ya sincronizado → 200 con la reseña existente.
+        Orden: primero idempotencia ({visitanteId, clientId}, índice único), después elegibilidad.
+        - Mismo `clientId` del mismo visitante ya sincronizado → 200 con la reseña existente.
+        - Nueva → 201.
         - Reserva ajena o no ASISTIDA → 422 `NO_ELEGIBLE` (motivo legible en `mensaje`).
         - Otra reseña ya existe para esa reserva → 409 `RESENA_YA_EXISTE`.
+        La app trata 409/422 como "Requiere corrección" sin reintento; solo red/5xx quedan en la cola.
       requestBody:
         required: true
         content:
@@ -571,7 +576,7 @@ paths:
   /admin/indicadores:
     get:
       tags: [Indicadores]
-      summary: Indicadores globales (ADMIN). Filtros por cantón y rango de fechaInicio de salida.
+      summary: Indicadores globales (ADMIN). Filtros por cantón y rango de fechaInicio de salida. Incluye destinos ARCHIVADO; excluye salidas CANCELADA.
       parameters:
         - { name: canton, in: query, schema: { $ref: '#/components/schemas/Canton' } }
         - { name: desde, in: query, schema: { type: string, format: date-time } }
@@ -627,7 +632,7 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example: { statusCode: 409, codigo: CUPOS_AGOTADOS, mensaje: Ya no quedan cupos suficientes para esta salida. }
+          example: { statusCode: 409, codigo: SIN_CUPOS, mensaje: Ya no quedan cupos suficientes para esta salida. }
     Validacion:
       description: Datos inválidos o regla de negocio no satisfecha
       content:
@@ -678,7 +683,8 @@ components:
             - EMAIL_EN_USO
             - TRANSICION_INVALIDA
             - DESTINO_NO_EDITABLE
-            - CUPOS_AGOTADOS
+            - SIN_CUPOS
+            - EN_PROCESO
             - RESERVAS_CERRADAS
             - SALIDA_NO_DISPONIBLE
             - SALIDA_CON_RESERVAS
@@ -738,10 +744,10 @@ components:
     Coordenadas:
       type: object
       required: [lat, lng]
-      description: Debe caer dentro de la provincia de El Oro (lat −4.10…−2.95, lng −80.40…−79.30)
+      description: Debe caer dentro de la provincia de El Oro (lat −4.10…−2.95, lng −80.50…−79.30)
       properties:
         lat: { type: number, minimum: -4.10, maximum: -2.95 }
-        lng: { type: number, minimum: -80.40, maximum: -79.30 }
+        lng: { type: number, minimum: -80.50, maximum: -79.30 }
     Transicion:
       type: object
       properties:
