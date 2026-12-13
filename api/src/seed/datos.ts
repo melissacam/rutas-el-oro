@@ -172,3 +172,135 @@ export function caminoHasta(final: EstadoDestino): EstadoDestino[] {
       return ['BORRADOR', 'EN_REVISION', 'PUBLICADO', 'ARCHIVADO'];
   }
 }
+
+// ─────────────────────────── Salidas y reservas ───────────────────────────
+
+const HORA = 3600 * 1000;
+const DIA = 24 * HORA;
+
+export type EstadoReservaSemilla = 'CONFIRMADA' | 'CANCELADA' | 'ASISTIDA';
+
+export interface ReservaSemilla {
+  visitante: 'v1' | 'v2';
+  cupos: number;
+  estado: EstadoReservaSemilla;
+}
+
+export interface SalidaSemilla {
+  clave: string;
+  destino: string;
+  /** Desplazamientos en ms respecto al momento en que corre la semilla. */
+  inicio: number;
+  cierre: number;
+  capacidad: number;
+  /** Para qué sirve en la demo (se imprime al sembrar). */
+  proposito: string;
+  reservas: ReservaSemilla[];
+}
+
+/**
+ * cuposDisponibles se calcula: capacidad − Σ cupos de reservas CONFIRMADA/ASISTIDA.
+ * Puyango (Las Lajas) es el ÚNICO destino del cantón: sus dos salidas suman capacidad 10 y 5 cupos
+ * activos → ocupación 50 % (la reserva CANCELADA no cuenta).
+ */
+export const SALIDAS: SalidaSemilla[] = [
+  {
+    clave: 'jambeli-ultimo-cupo',
+    destino: 'jambeli',
+    inicio: 7 * DIA,
+    cierre: 6 * DIA,
+    capacidad: 6,
+    proposito: 'Demo 409: queda 1 solo cupo',
+    reservas: [{ visitante: 'v2', cupos: 5, estado: 'CONFIRMADA' }],
+  },
+  {
+    clave: 'zaruma-en-curso',
+    destino: 'zaruma',
+    inicio: -2 * HORA,
+    cierre: -1 * DIA,
+    capacidad: 10,
+    proposito: 'Ya empezó: el operador A registra asistencia',
+    reservas: [
+      { visitante: 'v1', cupos: 2, estado: 'CONFIRMADA' },
+      { visitante: 'v2', cupos: 3, estado: 'CONFIRMADA' },
+    ],
+  },
+  {
+    clave: 'puyango-a',
+    destino: 'puyango',
+    inicio: -20 * DIA,
+    cierre: -21 * DIA,
+    capacidad: 4,
+    proposito: 'Indicadores (cap. 4) + reserva ASISTIDA de visitante1 para la reseña offline',
+    reservas: [
+      { visitante: 'v1', cupos: 2, estado: 'ASISTIDA' },
+      { visitante: 'v2', cupos: 1, estado: 'ASISTIDA' },
+    ],
+  },
+  {
+    clave: 'puyango-b',
+    destino: 'puyango',
+    inicio: -10 * DIA,
+    cierre: -11 * DIA,
+    capacidad: 6,
+    proposito: 'Indicadores (cap. 6): 2 confirmados + 1 cancelado que no cuenta',
+    reservas: [
+      { visitante: 'v2', cupos: 2, estado: 'CONFIRMADA' },
+      { visitante: 'v1', cupos: 1, estado: 'CANCELADA' },
+    ],
+  },
+  {
+    clave: 'zaruma-proxima',
+    destino: 'zaruma',
+    inicio: 5 * DIA,
+    cierre: 4 * DIA,
+    capacidad: 10,
+    proposito: 'visitante1 puede cancelar (libera 2 cupos una sola vez)',
+    reservas: [{ visitante: 'v1', cupos: 2, estado: 'CONFIRMADA' }],
+  },
+  {
+    clave: 'puerto-bolivar-tarde',
+    destino: 'puerto-bolivar',
+    inicio: 3 * DIA,
+    cierre: 2 * DIA,
+    capacidad: 12,
+    proposito: 'Salida normal con cupos',
+    reservas: [],
+  },
+  {
+    clave: 'buenaventura-colibries',
+    destino: 'buenaventura',
+    inicio: 10 * DIA,
+    cierre: 9 * DIA,
+    capacidad: 8,
+    proposito: 'Salida normal (operador B)',
+    reservas: [],
+  },
+  {
+    clave: 'jambeli-quincena',
+    destino: 'jambeli',
+    inicio: 14 * DIA,
+    cierre: 13 * DIA,
+    capacidad: 15,
+    proposito: 'Salida normal con cupos',
+    reservas: [],
+  },
+  {
+    clave: 'sexmo-en-revision',
+    destino: 'el-sexmo',
+    inicio: 12 * DIA,
+    cierre: 11 * DIA,
+    capacidad: 10,
+    proposito: 'Destino EN_REVISION: no admite reservas (409 SALIDA_NO_DISPONIBLE)',
+    reservas: [],
+  },
+  {
+    clave: 'magner-historica',
+    destino: 'magner-turner',
+    inicio: -60 * DIA,
+    cierre: -61 * DIA,
+    capacidad: 20,
+    proposito: 'Destino ARCHIVADO: conserva salidas y reservas (cuenta en indicadores de Portovelo)',
+    reservas: [{ visitante: 'v2', cupos: 4, estado: 'ASISTIDA' }],
+  },
+];

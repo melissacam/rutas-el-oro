@@ -5,16 +5,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerModule } from '@nestjs/throttler';
 import * as os from 'node:os';
-import { AuthController } from './auth/auth.controller';
-import { AuthService } from './auth/auth.service';
+import { AuthModule } from './auth/auth.module';
 import { GuardAcceso } from './auth/guard-acceso';
-import { Categoria, CategoriaSchema } from './categorias/categoria.schema';
-import { CategoriasController } from './categorias/categorias.controller';
+import { CategoriasModule } from './categorias/categorias.module';
 import { Entorno, validarEntorno } from './config/entorno';
-import { Destino, DestinoSchema } from './destinos/destino.schema';
-import { DestinosController } from './destinos/destinos.controller';
-import { DestinosService } from './destinos/destinos.service';
-import { Usuario, UsuarioSchema } from './usuarios/usuario.schema';
+import { DestinosModule } from './destinos/destinos.module';
+import { PersistenciaModule } from './persistencia/persistencia.module';
+import { ReservasModule } from './reservas/reservas.module';
+import { SalidasModule } from './salidas/salidas.module';
 
 type Config = ConfigService<Entorno, true>;
 
@@ -37,11 +35,6 @@ type Config = ConfigService<Entorno, true>;
         runtimeAdapters: { os },
       }),
     }),
-    MongooseModule.forFeature([
-      { name: Usuario.name, schema: UsuarioSchema },
-      { name: Categoria.name, schema: CategoriaSchema },
-      { name: Destino.name, schema: DestinoSchema },
-    ]),
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],
@@ -61,8 +54,14 @@ type Config = ConfigService<Entorno, true>;
         },
       ],
     }),
+    PersistenciaModule,
+    AuthModule,
+    CategoriasModule,
+    DestinosModule,
+    SalidasModule,
+    ReservasModule,
   ],
-  controllers: [AuthController, CategoriasController, DestinosController],
-  providers: [AuthService, DestinosService, { provide: APP_GUARD, useClass: GuardAcceso }],
+  // Guard global: JWT + rol en TODAS las rutas salvo @Publico(). La propiedad se valida en cada servicio.
+  providers: [{ provide: APP_GUARD, useClass: GuardAcceso }],
 })
 export class AppModule {}

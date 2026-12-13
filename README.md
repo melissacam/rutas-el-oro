@@ -39,6 +39,18 @@ Cuentas de prueba (contraseña común `RutasElOro2026!`, guardada en la base sol
 | visitante1@rutas.ec | VISITANTE |
 | visitante2@rutas.ec | VISITANTE |
 
+Escenarios que deja la semilla. Las fechas son relativas al momento en que se corre `npm run seed`:
+
+| Salida | Para qué sirve |
+|---|---|
+| Isla Jambelí, en 7 días (capacidad 6, queda 1 cupo) | Disputa por el último cupo: dos reservas simultáneas dan un 201 y un 409 `SIN_CUPOS` |
+| Centro de Zaruma, empezó hace 2 h | El operador A registra la asistencia de visitante1 y visitante2 |
+| Puyango A y B, ya realizadas (capacidad 4 + 6) | Indicadores de Las Lajas: 5 de 10 cupos ocupados, es decir 50 %. La reserva cancelada no cuenta |
+| Puyango A, reserva ASISTIDA de visitante1 | Reseña creada sin conexión |
+| Zaruma, en 5 días (visitante1 con 2 cupos) | Cancelar libera 2 cupos una sola vez |
+| Mina El Sexmo (destino en revisión) | No admite reservas: 409 `SALIDA_NO_DISPONIBLE` |
+| Museo Magner Turner (destino archivado) | Conserva su salida y su reserva en el historial |
+
 > npm 11 no ejecuta scripts de instalación sin permiso. No hace falta aprobar ninguno: `argon2` trae binarios precompilados y `@scarf/scarf` es telemetría.
 
 ## ¿Por qué MongoDB?

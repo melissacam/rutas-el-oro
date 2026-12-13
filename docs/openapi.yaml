@@ -333,12 +333,12 @@ paths:
       summary: Reservas de la salida (operador dueño), para registrar asistencia
       responses:
         '200':
-          description: Reservas
+          description: Reservas con el nombre del visitante
           content:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/Reserva' }
+                items: { $ref: '#/components/schemas/ReservaDeSalida' }
         '403': { $ref: '#/components/responses/Prohibido' }
 
   /operador/salidas:
@@ -873,6 +873,19 @@ components:
         tieneResena: { type: boolean }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+
+    ReservaDeSalida:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        visitante:
+          type: object
+          properties:
+            id: { $ref: '#/components/schemas/ObjectId' }
+            nombre: { type: string }
+        cupos: { type: integer }
+        estado: { $ref: '#/components/schemas/EstadoReserva' }
+        createdAt: { type: string, format: date-time }
 
     # ── Reseñas
     ResenaInput:
