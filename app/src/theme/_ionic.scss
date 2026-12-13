@@ -66,6 +66,12 @@ body.tema-claro {
   --ion-border-color: rgba(14, 27, 46, 0.12);
   --ion-placeholder-color: var(--re-texto-claro-suave);
   @include color-ionic(medium, #4a5b75, '74, 91, 117', #ffffff, '255, 255, 255', #3a4860, #5e6f89);
+  // Sobre fondo claro el cian, ámbar y menta base no llegan a 4.5:1 como texto (botones clear/outline):
+  // se usan sus variantes −30 % (cian 6.33, ámbar 7.04, menta 5.59 sobre #F3F7FB) y texto blanco al rellenar.
+  @include color-ionic(secondary, #0f6471, '15, 100, 113', #ffffff, '255, 255, 255', #0d5863, #277480);
+  @include color-ionic(tertiary, #714d0f, '113, 77, 15', #ffffff, '255, 255, 255', #63440d, #7f5f27);
+  @include color-ionic(success, #0f714d, '15, 113, 77', #ffffff, '255, 255, 255', #0d6344, #277f5f);
+  @include color-ionic(warning, #714d0f, '113, 77, 15', #ffffff, '255, 255, 255', #63440d, #7f5f27);
 
   --re-texto: var(--re-texto-claro);
   --re-texto-suave: var(--re-texto-claro-suave);

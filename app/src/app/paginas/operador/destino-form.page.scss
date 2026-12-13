@@ -1,0 +1,79 @@
+.sk {
+  height: 360px;
+  border-radius: 26px;
+  --background: rgba(var(--re-cyan-rgb), 0.12);
+}
+
+.flujo {
+  margin-bottom: 1rem;
+
+  p {
+    margin: 0.6rem 0 0;
+    line-height: 1.45;
+  }
+}
+
+.flujo__estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.formulario h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.subtitulo {
+  margin: 1.25rem 0 0.25rem;
+  font: 700 1rem/1.2 var(--re-fuente-display);
+}
+
+.ayuda-mapa {
+  margin: 0 0 0.6rem;
+  font-size: 0.88rem;
+}
+
+.selector-mapa {
+  height: 260px;
+  margin-bottom: 1rem;
+  border-radius: 22px 22px 22px 8px;
+  border: 1px solid var(--ion-border-color);
+}
+
+.dos-columnas {
+  display: grid;
+  gap: 0 0.75rem;
+
+  @media (min-width: 520px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.salida {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 20px 20px 20px 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.salida__fecha {
+  min-width: 112px;
+  font-size: 0.9rem;
+}
+
+.salida__datos {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+  font-size: 0.85rem;
+}
+
+.vacio-corto {
+  margin: 0 0.25rem 0.75rem;
+}

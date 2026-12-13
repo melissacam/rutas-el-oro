@@ -1,0 +1,51 @@
+.filtros {
+  margin: 0 0 0.5rem;
+}
+
+.selector-canton {
+  --padding-start: 1rem;
+  --padding-end: 1rem;
+  --background: var(--re-sobre-vidrio);
+  background: var(--re-sobre-vidrio);
+  border: 1px solid var(--ion-border-color);
+  border-radius: 18px 18px 18px 6px;
+  min-height: 56px;
+  font-weight: 600;
+}
+
+.resumen {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0.2rem 0.9rem;
+  color: var(--re-texto-suave);
+  font-size: 0.88rem;
+}
+
+.limpiar {
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  font: 700 0.88rem/1 var(--re-fuente-texto);
+  cursor: pointer;
+}
+
+.esqueleto {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 0.85rem;
+  padding: 0.7rem;
+
+  ion-skeleton-text {
+    --background: rgba(var(--re-cyan-rgb), 0.12);
+    --background-rgb: var(--re-cyan-rgb);
+    border-radius: 10px;
+    height: 14px;
+    margin: 0.55rem 0;
+  }
+  .esqueleto__foto {
+    height: 120px;
+    margin: 0;
+    border-radius: 40% 60% 55% 45% / 45% 40% 60% 55%;
+  }
+}

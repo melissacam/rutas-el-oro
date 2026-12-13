@@ -73,8 +73,7 @@ ion-button {
   margin-bottom: 1rem;
 
   ion-input,
-  ion-textarea,
-  ion-select {
+  ion-textarea {
     --background: var(--re-sobre-vidrio);
     --border-radius: var(--re-radio-campo);
     --border-color: var(--ion-border-color);
@@ -83,6 +82,21 @@ ion-button {
     --padding-end: 1rem;
     border-radius: var(--re-radio-campo);
     font-size: 1rem;
+  }
+
+  // ion-select 7.2 no aplica --border-radius al contorno: se dibuja el borde en el host.
+  ion-select {
+    --padding-start: 1rem;
+    --padding-end: 1rem;
+    min-height: 58px;
+    background: var(--re-sobre-vidrio);
+    border: 1px solid var(--ion-border-color);
+    border-radius: var(--re-radio-campo);
+    font-size: 1rem;
+
+    &.ion-invalid.ion-touched {
+      border-color: var(--re-texto-magenta);
+    }
   }
 
   .campo__ayuda,
@@ -210,6 +224,8 @@ ion-tab-bar.tab-bar-pildora {
 
 .tab-pildora,
 ion-tab-button.tab-pildora {
+  --padding-start: 4px;
+  --padding-end: 4px;
   --color: var(--re-texto-suave);
   --color-selected: var(--re-texto);
   --background: transparent;
@@ -230,10 +246,20 @@ ion-tab-button.tab-pildora {
     font-size: 1.5rem;
   }
 
+  ion-label {
+    margin: 2px 0 0;
+    white-space: nowrap;
+  }
+
   &.activa,
   &.tab-selected {
     color: var(--re-texto);
     background: linear-gradient(135deg, rgba(var(--re-cyan-rgb), 0.24), rgba(var(--re-blue-rgb), 0.24));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
+}
+
+// La barra flota sobre contenido de cualquier color (mapas claros incluidos): velo bajo el vidrio.
+.tab-bar-pildora.vidrio {
+  background: var(--re-vidrio-fondo), var(--re-velo-barra);
 }

@@ -62,9 +62,13 @@
             "styles": [
               "node_modules/@fontsource-variable/bricolage-grotesque/opsz.css",
               "node_modules/@fontsource-variable/plus-jakarta-sans/index.css",
+              "node_modules/leaflet/dist/leaflet.css",
               "src/styles.scss"
             ],
-            "scripts": []
+            "scripts": [],
+            "allowedCommonJsDependencies": [
+              "leaflet"
+            ]
           },
           "configurations": {
             "production": {

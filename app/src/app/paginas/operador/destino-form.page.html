@@ -1,0 +1,175 @@
+<ion-header class="header-vidrio condensado ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/panel" text="" icon="arrow-back-outline" aria-label="Volver"></ion-back-button>
+    </ion-buttons>
+    <ion-title><span class="titulo-header">{{ nuevo ? 'Nuevo destino' : (destino?.nombre ?? 'Destino') }}</span></ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="pagina">
+    <ion-skeleton-text *ngIf="estado === 'cargando'" [animated]="true" class="sk"></ion-skeleton-text>
+
+    <div *ngIf="estado === 'error'" class="vidrio tarjeta-organica">
+      <re-estado-vacio titulo="No pudimos abrir el destino" [texto]="error ?? ''">
+        <ion-button (click)="cargar()">Reintentar</ion-button>
+      </re-estado-vacio>
+    </div>
+
+    <div *ngIf="estado === 'ajeno'" class="vidrio tarjeta-organica">
+      <re-estado-vacio titulo="Este destino es de otro operador" texto="Solo su operador puede editarlo o programar salidas. Puedes verlo como visitante si está publicado.">
+        <ion-button class="boton-vidrio" routerLink="/tabs/panel">Volver a mis destinos</ion-button>
+      </re-estado-vacio>
+    </div>
+
+    <ng-container *ngIf="estado === 'listo'">
+      <!-- Estado y acciones del flujo de publicación -->
+      <section *ngIf="destino" class="vidrio tarjeta-organica bloque-vidrio flujo">
+        <div class="flujo__estado">
+          <re-estado [estado]="destino.estado" />
+          <span class="texto-suave">Actualizado {{ destino.updatedAt | fecha: 'cortaHora' }}</span>
+        </div>
+
+        <div *ngIf="ultimaDevolucion as dev" class="mensaje mensaje--aviso" role="status">
+          <re-icono nombre="corregir" />
+          <div>Administración lo devolvió a borrador<p>“{{ dev.motivo }}” · {{ dev.fecha | fecha: 'cortaHora' }}</p></div>
+        </div>
+
+        <p *ngIf="destino.estado === 'EN_REVISION'" class="texto-suave">Administración lo está revisando. No se puede editar hasta que lo publiquen o lo devuelvan.</p>
+        <p *ngIf="destino.estado === 'PUBLICADO'" class="texto-suave">Visible en el catálogo. Para cambiar sus datos, pide a administración que lo devuelva a borrador. Sus salidas sí las puedes programar.</p>
+        <p *ngIf="destino.estado === 'ARCHIVADO'" class="texto-suave">Archivado: ya no aparece en el catálogo. Conserva su historial, salidas y reseñas.</p>
+
+        <div class="fila-acciones">
+          <ion-button *ngIf="destino.estado === 'BORRADOR'" (click)="enviarARevision()" [disabled]="enviando || guardando">
+            <ion-spinner *ngIf="enviando" name="crescent" slot="start"></ion-spinner>
+            <re-icono *ngIf="!enviando" nombre="sincronizada" slot="start" />Enviar a revisión
+          </ion-button>
+          <ion-button *ngIf="destino.estado === 'PUBLICADO'" class="boton-vidrio" [routerLink]="['/destino', destino.id]">Ver como visitante</ion-button>
+        </div>
+      </section>
+
+      <!-- Datos del destino -->
+      <form class="vidrio tarjeta-organica bloque-vidrio formulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        <h2 class="display">Datos del destino</h2>
+
+        <div class="campo">
+          <ion-input formControlName="nombre" label="Nombre" labelPlacement="floating" fill="outline" [counter]="true" [maxlength]="120"
+            [class.ion-invalid]="mensaje('nombre')" [class.ion-touched]="mensaje('nombre')"></ion-input>
+          <p *ngIf="mensaje('nombre') as m" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+        </div>
+
+        <div class="campo">
+          <ion-textarea formControlName="descripcion" label="Descripción" labelPlacement="floating" fill="outline" [autoGrow]="true" [counter]="true" [maxlength]="4000"
+            [class.ion-invalid]="mensaje('descripcion')" [class.ion-touched]="mensaje('descripcion')"></ion-textarea>
+          <p *ngIf="mensaje('descripcion') as m" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+        </div>
+
+        <div class="dos-columnas">
+          <div class="campo">
+            <ion-select formControlName="canton" label="Cantón" labelPlacement="stacked" interface="action-sheet" cancelText="Cerrar"
+              [class.ion-invalid]="mensaje('canton')" [class.ion-touched]="mensaje('canton')">
+              <ion-select-option *ngFor="let c of cantones" [value]="c">{{ c }}</ion-select-option>
+            </ion-select>
+            <p *ngIf="mensaje('canton') as m" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+          </div>
+          <div class="campo">
+            <ion-select formControlName="categoriaId" label="Categoría" labelPlacement="stacked" interface="action-sheet" cancelText="Cerrar"
+              [class.ion-invalid]="mensaje('categoriaId')" [class.ion-touched]="mensaje('categoriaId')">
+              <ion-select-option *ngFor="let c of (categorias$ | async) ?? []" [value]="c.id">{{ c.nombre }}</ion-select-option>
+            </ion-select>
+            <p *ngIf="mensaje('categoriaId') as m" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+          </div>
+        </div>
+
+        <div class="campo">
+          <ion-textarea formControlName="imagenes" label="Fotos (opcional)" labelPlacement="floating" fill="outline" [autoGrow]="true" inputmode="url"
+            [class.ion-invalid]="mensaje('imagenes')" [class.ion-touched]="mensaje('imagenes')"></ion-textarea>
+          <p *ngIf="mensaje('imagenes') as m; else ayudaFotos" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+          <ng-template #ayudaFotos><p class="campo__ayuda">Un enlace https:// por línea, hasta 8. Sin fotos, mostramos una ilustración de su categoría.</p></ng-template>
+        </div>
+
+        <h3 class="subtitulo">Ubicación</h3>
+        <p class="texto-suave ayuda-mapa">{{ editable ? 'Toca el mapa para fijar el punto o escribe las coordenadas.' : 'Ubicación registrada.' }}</p>
+        <re-mapa
+          class="selector-mapa"
+          [seleccionable]="editable"
+          [seleccion]="coordenadas"
+          [centro]="coordenadas"
+          [zoom]="coordenadas ? 12 : 9"
+          etiqueta="Mapa para elegir la ubicación del destino"
+          (elegir)="elegirEnMapa($event)"
+        />
+        <div *ngIf="avisoMapa" class="mensaje mensaje--error" role="alert"><re-icono nombre="alerta" /><div>{{ avisoMapa }}</div></div>
+
+        <div class="dos-columnas">
+          <div class="campo">
+            <ion-input formControlName="lat" label="Latitud" labelPlacement="floating" fill="outline" type="number" inputmode="decimal" step="0.00001"
+              [class.ion-invalid]="mensaje('lat')" [class.ion-touched]="mensaje('lat')"></ion-input>
+            <p *ngIf="mensaje('lat') as m; else ayudaLat" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+            <ng-template #ayudaLat><p class="campo__ayuda">Entre {{ bbox.latMin }} y {{ bbox.latMax }}</p></ng-template>
+          </div>
+          <div class="campo">
+            <ion-input formControlName="lng" label="Longitud" labelPlacement="floating" fill="outline" type="number" inputmode="decimal" step="0.00001"
+              [class.ion-invalid]="mensaje('lng')" [class.ion-touched]="mensaje('lng')"></ion-input>
+            <p *ngIf="mensaje('lng') as m; else ayudaLng" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+            <ng-template #ayudaLng><p class="campo__ayuda">Entre {{ bbox.lngMin }} y {{ bbox.lngMax }}</p></ng-template>
+          </div>
+        </div>
+
+        <ion-button *ngIf="editable" type="submit" expand="block" [disabled]="guardando">
+          <ion-spinner *ngIf="guardando" name="crescent" slot="start"></ion-spinner>
+          {{ guardando ? 'Guardando…' : nuevo ? 'Guardar borrador' : 'Guardar cambios' }}
+        </ion-button>
+      </form>
+
+      <!-- Salidas -->
+      <section *ngIf="destino && destino.estado !== 'ARCHIVADO'" class="seccion">
+        <div class="seccion__titulo">
+          <h2 class="display">Salidas</h2>
+          <ion-button *ngIf="!mostrarFormSalida" size="small" class="boton-vidrio" (click)="mostrarFormSalida = true">
+            <re-icono nombre="calendario" slot="start" />Programar
+          </ion-button>
+        </div>
+
+        <form *ngIf="mostrarFormSalida" class="vidrio tarjeta-organica bloque-vidrio" [formGroup]="formSalida" (ngSubmit)="crearSalida()" novalidate>
+          <div class="campo">
+            <ion-input formControlName="fechaInicio" label="Inicio de la salida" labelPlacement="stacked" fill="outline" type="datetime-local" [min]="minimoFecha"
+              [class.ion-invalid]="mensajeSalida('fechaInicio')" [class.ion-touched]="mensajeSalida('fechaInicio')"></ion-input>
+            <p *ngIf="mensajeSalida('fechaInicio') as m" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+          </div>
+          <div class="campo">
+            <ion-input formControlName="cierreReservas" label="Cierre de reservas" labelPlacement="stacked" fill="outline" type="datetime-local"
+              [class.ion-invalid]="mensajeSalida('cierreReservas')" [class.ion-touched]="mensajeSalida('cierreReservas')"></ion-input>
+            <p *ngIf="mensajeSalida('cierreReservas') as m; else ayudaCierre" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+            <ng-template #ayudaCierre><p class="campo__ayuda">Después de esta hora nadie puede reservar ni cancelar.</p></ng-template>
+          </div>
+          <div class="campo">
+            <ion-input formControlName="capacidad" label="Capacidad (cupos)" labelPlacement="floating" fill="outline" type="number" inputmode="numeric" min="1" max="200"
+              [class.ion-invalid]="mensajeSalida('capacidad')" [class.ion-touched]="mensajeSalida('capacidad')"></ion-input>
+            <p *ngIf="mensajeSalida('capacidad') as m" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ m }}</p>
+          </div>
+          <div class="fila-acciones">
+            <ion-button type="submit" [disabled]="creandoSalida">
+              <ion-spinner *ngIf="creandoSalida" name="crescent" slot="start"></ion-spinner>
+              {{ creandoSalida ? 'Programando…' : 'Programar salida' }}
+            </ion-button>
+            <ion-button fill="clear" color="secondary" (click)="mostrarFormSalida = false">Cancelar</ion-button>
+          </div>
+        </form>
+
+        <p *ngIf="!salidas.length && !mostrarFormSalida" class="texto-suave vacio-corto">Todavía no programas salidas para este destino.</p>
+
+        <div class="lista">
+          <a *ngFor="let s of salidas; trackBy: porId" class="salida vidrio--ligero presionable" [routerLink]="['/operador/salida', s.id]">
+            <div class="salida__fecha cifra">{{ s.fechaInicio | fecha: 'cortaHora' }}</div>
+            <div class="salida__datos">
+              <re-estado [estado]="s.estado" />
+              <span class="texto-suave">{{ cupos(s.capacidad - s.cuposDisponibles) }} reservados de {{ s.capacidad }}</span>
+            </div>
+          </a>
+        </div>
+      </section>
+    </ng-container>
+  </main>
+</ion-content>

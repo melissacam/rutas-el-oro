@@ -1,0 +1,107 @@
+<ion-header class="header-vidrio ion-no-border">
+  <ion-toolbar>
+    <ion-title><span class="titulo-header">Explorar</span></ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" [scrollEvents]="true" reHeaderCondensable>
+  <ion-refresher slot="fixed" (ionRefresh)="recargar($any($event))">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="pagina pagina--tabs">
+    <section class="encabezado">
+      <p class="eyebrow">Provincia de El Oro</p>
+      <h1 class="display display-l">¿A dónde vamos hoy?</h1>
+    </section>
+
+    <ion-searchbar
+      class="buscador"
+      placeholder="Busca por nombre, cantón o plan"
+      aria-label="Buscar destinos"
+      [debounce]="400"
+      [value]="filtros.q"
+      (ionInput)="buscar($event)"
+      inputmode="search"
+    ></ion-searchbar>
+
+    <div class="filtros">
+      <ion-select
+        class="selector-canton"
+        label="Cantón"
+        labelPlacement="stacked"
+        interface="action-sheet"
+        [interfaceOptions]="{ header: 'Filtrar por cantón', cssClass: 'hoja-cantones' }"
+        placeholder="Todos"
+        [value]="filtros.canton ?? ''"
+        (ionChange)="elegirCanton($event)"
+        cancelText="Cerrar"
+      >
+        <ion-select-option value="">Todos los cantones</ion-select-option>
+        <ion-select-option *ngFor="let c of cantones" [value]="c">{{ c }}</ion-select-option>
+      </ion-select>
+    </div>
+
+    <div class="barra-chips" role="group" aria-label="Categorías">
+      <button
+        *ngFor="let c of (categorias$ | async) ?? []"
+        type="button"
+        class="chip chip--pildora"
+        [class.chip--activo]="filtros.categoria === c.slug"
+        [attr.aria-pressed]="filtros.categoria === c.slug"
+        (click)="elegirCategoria(c.slug)"
+      >
+        <re-icono [nombre]="icono(c.icono)" />{{ c.nombre }}
+      </button>
+    </div>
+
+    <p class="resumen" *ngIf="estado === 'listo'" aria-live="polite">
+      {{ total === 1 ? '1 destino' : total + ' destinos' }}{{ hayFiltros ? ' con estos filtros' : ' publicados' }}
+      <button *ngIf="hayFiltros" type="button" class="enlace limpiar" (click)="limpiar()">Quitar filtros</button>
+    </p>
+
+    <!-- Cargando -->
+    <div *ngIf="estado === 'cargando'" class="lista" aria-busy="true" aria-label="Cargando destinos">
+      <div *ngFor="let i of [1, 2, 3]" class="esqueleto vidrio--ligero tarjeta-organica">
+        <ion-skeleton-text [animated]="true" class="esqueleto__foto"></ion-skeleton-text>
+        <div>
+          <ion-skeleton-text [animated]="true" style="width: 40%"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" style="width: 80%; height: 20px"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" style="width: 55%"></ion-skeleton-text>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="estado === 'error'" class="vidrio tarjeta-organica">
+      <re-estado-vacio
+        [variante]="red.enLinea() ? 'vacio' : 'sin-red'"
+        [titulo]="red.enLinea() ? 'No pudimos cargar los destinos' : 'Estás sin conexión'"
+        [texto]="red.enLinea() ? error : 'El catálogo se consulta en línea. Tu ruta guardada sigue disponible sin señal.'"
+      >
+        <ion-button (click)="recargar()">Reintentar</ion-button>
+      </re-estado-vacio>
+    </div>
+
+    <!-- Lista -->
+    <ng-container *ngIf="estado === 'listo'">
+      <div *ngIf="destinos.length; else vacio" class="lista">
+        <re-destino-tarjeta *ngFor="let d of destinos; trackBy: porId" [destino]="d" [enlace]="['/destino', d.id]" />
+      </div>
+      <ng-template #vacio>
+        <div class="vidrio tarjeta-organica">
+          <re-estado-vacio
+            titulo="Nada por aquí con esos filtros"
+            texto="Prueba con otro cantón, otra categoría o una búsqueda más corta."
+          >
+            <ion-button class="boton-vidrio" (click)="limpiar()">Quitar filtros</ion-button>
+          </re-estado-vacio>
+        </div>
+      </ng-template>
+    </ng-container>
+
+    <ion-infinite-scroll [disabled]="estado !== 'listo' || !hayMas" (ionInfinite)="mas($any($event))">
+      <ion-infinite-scroll-content loadingSpinner="crescent" loadingText="Cargando más destinos…"></ion-infinite-scroll-content>
+    </ion-infinite-scroll>
+  </main>
+</ion-content>

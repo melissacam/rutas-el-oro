@@ -1,0 +1,146 @@
+.cabecera-flotante {
+  position: absolute;
+
+  ion-toolbar {
+    --background: transparent;
+    --border-width: 0;
+  }
+}
+
+.boton-atras {
+  --color: var(--re-texto);
+  --icon-font-size: 22px;
+  width: 46px;
+  height: 46px;
+  margin-left: 8px;
+  border-radius: 50% 50% 50% 18%;
+}
+
+.portada {
+  display: block;
+  height: clamp(240px, 42vh, 360px);
+  --tam-icono: 5rem;
+}
+
+.hoja-detalle {
+  position: relative;
+  margin-top: -64px;
+}
+
+.cabecera {
+  padding: 1.1rem 1.15rem 1.25rem;
+
+  h1 {
+    margin: 0.6rem 0 0.35rem;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.valoracion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.descripcion {
+  margin: 0 0.25rem;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.salida {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'fecha info'
+    'accion accion';
+  gap: 0.6rem 0.9rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 22px 22px 22px 8px;
+
+  @media (min-width: 520px) {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'fecha info accion';
+    align-items: center;
+  }
+}
+
+.salida--cerrada {
+  opacity: 0.85;
+}
+
+.salida__fecha {
+  grid-area: fecha;
+  display: grid;
+  place-items: center;
+  min-width: 82px;
+  padding: 0.55rem 0.5rem;
+  border-radius: 16px 16px 16px 6px;
+  background: linear-gradient(135deg, rgba(var(--re-cyan-rgb), 0.2), rgba(var(--re-blue-rgb), 0.2));
+
+  .dia {
+    font-size: 0.82rem;
+  }
+  .hora {
+    font-size: 1.15rem;
+  }
+}
+
+.salida__info {
+  grid-area: info;
+  display: grid;
+  gap: 0.2rem;
+  align-content: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.salida__accion {
+  grid-area: accion;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+.nota {
+  color: var(--re-texto-suave);
+  font-size: 0.82rem;
+}
+
+.vacio-salidas {
+  margin: 0 0.25rem;
+  line-height: 1.5;
+}
+
+.cargando {
+  .sk-portada {
+    height: 300px;
+    margin: 0;
+    --background: rgba(var(--re-cyan-rgb), 0.12);
+  }
+  ion-skeleton-text {
+    height: 14px;
+    margin: 0.8rem 0;
+    border-radius: 8px;
+    --background: rgba(var(--re-cyan-rgb), 0.12);
+  }
+}
+
+.pagina--error {
+  padding-top: calc(80px + var(--ion-safe-area-top, 0px));
+}

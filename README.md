@@ -19,15 +19,28 @@ Caso de estudio de Programación Móvil. Es una app Ionic + Angular para explora
 - [Contrato OpenAPI 3](docs/openapi.yaml). También se sirve en `/api/docs` cuando la API corre.
 - [Sistema visual: paleta, contraste, vidrio y componentes](docs/diseno.md)
 
-## App (avance de la Fase 4)
+## App (avance de la Fase 5)
+
+Con la API corriendo en el puerto 3000:
 
 ```bash
 cd app
 npm install
-npm start          # http://localhost:8100/style-guide
+npm start          # http://localhost:8100  (guía de estilo en /style-guide)
 npm run typecheck
 npx ng build       # genera www/
 ```
+
+La app busca la API en `http://<mismo host>:3000/api`. En el emulador Android usa `10.0.2.2`. Para un teléfono físico se fija con `localStorage['re.apiUrl']`.
+
+| Rol | Pantallas |
+|---|---|
+| Sin cuenta | Explorar (filtros por cantón, categoría y texto; scroll infinito), Mapa, detalle con próximas salidas |
+| Visitante | Lo anterior, más reservar (solo en línea, con `Idempotency-Key`), Mis reservas (cancelar antes del cierre) y Perfil |
+| Operador | Mis destinos (crear o editar en borrador, coordenadas desde el mapa, enviar a revisión), programar salidas, registrar asistencia |
+| Admin | Bandeja de revisión (publicar, devolver con motivo, archivar) e historial de transiciones |
+
+Los guards de rutas solo ocultan pantallas. La API vuelve a validar rol y propiedad en cada operación.
 
 **Aviso de seguridad (dependencias).** `npm audit --omit=dev` reporta vulnerabilidades en Angular 16, que ya no tiene soporte. Las correcciones existen solo en Angular 20 o posterior, y esas versiones no son compatibles con Ionic 7.2.0, que el enunciado exige en versión exacta. Para reducir el riesgo, la app nunca usa `[innerHTML]`, `bypassSecurityTrust*` ni HTML construido con datos de la API o del usuario: todo se muestra con interpolación, que Angular escapa. Los iconos SVG son constantes del código.
 

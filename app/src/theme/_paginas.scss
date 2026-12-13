@@ -1,0 +1,318 @@
+// Estructura común de pantallas, avisos y piezas de terceros (Leaflet, toasts, alertas, modales).
+
+// ─────────── Contenedor de página ───────────
+.pagina {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 16px 32px;
+}
+
+// Pantallas dentro de las pestañas: espacio para la barra flotante
+.pagina--tabs {
+  padding-bottom: calc(112px + var(--ion-safe-area-bottom, 0px));
+}
+
+.encabezado {
+  padding: 0.25rem 0.25rem 1rem;
+
+  h1 {
+    margin: 0.3rem 0 0.35rem;
+  }
+  p {
+    margin: 0;
+    color: var(--re-texto-suave);
+    line-height: 1.45;
+  }
+}
+
+.seccion {
+  margin: 1.5rem 0 0;
+}
+
+.seccion__titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0.15rem 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+}
+
+.lista {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.barra-chips {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.15rem 0.6rem;
+  margin: 0 -0.15rem;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  .chip {
+    flex: none;
+  }
+}
+
+.bloque-vidrio {
+  padding: 1.1rem 1.1rem 1.25rem;
+}
+
+.fila-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+.dato-linea {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--re-texto-suave);
+  font-size: 0.88rem;
+
+  re-icono {
+    font-size: 1.1rem;
+    color: var(--re-texto-cyan);
+  }
+}
+
+// ─────────── Mensajes en línea (texto + icono + color) ───────────
+.mensaje {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  margin: 0.75rem 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 16px 16px 16px 6px;
+  border: 1px solid currentColor;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  background: rgba(255, 255, 255, 0.04);
+
+  re-icono {
+    font-size: 1.25rem;
+    flex: none;
+  }
+  p {
+    margin: 0.15rem 0 0;
+    font-weight: 500;
+    color: var(--re-texto-suave);
+  }
+}
+.mensaje--error {
+  color: var(--re-texto-magenta);
+}
+.mensaje--info {
+  color: var(--re-texto-cyan);
+}
+.mensaje--aviso {
+  color: var(--re-texto-amber);
+}
+.mensaje--exito {
+  color: var(--re-texto-mint);
+}
+
+// ─────────── Segmentos ───────────
+ion-segment.segmento-vidrio {
+  --background: var(--re-sobre-vidrio);
+  border-radius: 999px;
+  padding: 3px;
+  margin-bottom: 1rem;
+
+  ion-segment-button {
+    --indicator-color: transparent;
+    --color: var(--re-texto-suave);
+    --color-checked: var(--re-texto);
+    --background-checked: linear-gradient(135deg, rgba(var(--re-cyan-rgb), 0.28), rgba(var(--re-blue-rgb), 0.28));
+    --border-radius: 999px;
+    --indicator-height: 0;
+    min-height: 40px;
+    text-transform: none;
+    letter-spacing: 0;
+    font: 650 0.85rem/1 var(--re-fuente-texto);
+  }
+}
+
+// ─────────── Buscador ───────────
+ion-searchbar.buscador {
+  --background: var(--re-sobre-vidrio);
+  --border-radius: 22px 22px 22px 8px;
+  --box-shadow: none;
+  --color: var(--re-texto);
+  --placeholder-color: var(--re-texto-suave);
+  --icon-color: var(--re-texto-cyan);
+  padding: 0 0 0.5rem;
+}
+
+// ─────────── Toasts ───────────
+ion-toast.aviso-toast {
+  --background: var(--re-vidrio-fallback);
+  --color: var(--re-texto);
+  --border-radius: 18px 18px 18px 6px;
+  --box-shadow: var(--re-vidrio-sombra);
+  --button-color: var(--re-texto-cyan);
+  font-family: var(--re-fuente-texto);
+  font-weight: 600;
+
+}
+ion-toast.aviso-toast--exito {
+  --border-color: var(--re-texto-mint);
+  --border-width: 0 0 0 4px;
+  --border-style: solid;
+}
+ion-toast.aviso-toast--error {
+  --border-color: var(--re-texto-magenta);
+  --border-width: 0 0 0 4px;
+  --border-style: solid;
+}
+
+// ─────────── Alertas ───────────
+ion-alert.alerta-vidrio {
+  --background: var(--re-vidrio-fallback);
+  --max-width: 360px;
+
+  .alert-wrapper {
+    border-radius: 26px 26px 26px 10px;
+    border: 1px solid var(--ion-border-color);
+  }
+  .alert-title {
+    font-family: var(--re-fuente-display);
+    font-weight: 750;
+    color: var(--re-texto);
+  }
+  .alert-message {
+    color: var(--re-texto-suave);
+  }
+  .alert-button {
+    color: var(--re-texto-cyan);
+    font-weight: 700;
+    text-transform: none;
+  }
+  .alert-button.boton-peligro {
+    color: var(--re-texto-magenta);
+  }
+  textarea.alert-input {
+    min-height: 90px;
+    color: var(--re-texto);
+    border: 1px solid var(--ion-border-color);
+    border-radius: 12px;
+    padding: 0.6rem;
+  }
+}
+
+// ─────────── Hojas modales ───────────
+ion-modal.hoja-vidrio {
+  --background: var(--ion-background-color);
+  --border-radius: 30px 30px 0 0;
+  --backdrop-opacity: 0.55;
+  --handle-background: var(--re-texto-suave);
+}
+
+// ─────────── Leaflet ───────────
+.leaflet-container {
+  font-family: var(--re-fuente-texto);
+  background: #0f1a3a;
+}
+
+.re-pin {
+  background: none;
+  border: 0;
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+  }
+  .re-pin__gota {
+    fill: var(--pin, #34cde5);
+    stroke: #0b1430;
+    stroke-width: 1.5;
+  }
+  .re-pin__punto {
+    fill: #0b1430;
+  }
+}
+.re-pin--cyan {
+  --pin: #34cde5;
+}
+.re-pin--mint {
+  --pin: #34e5a4;
+}
+.re-pin--amber {
+  --pin: #e5a434;
+}
+.re-pin--magenta {
+  --pin: #e53475;
+}
+
+.re-popup {
+  .leaflet-popup-content-wrapper {
+    background: var(--re-vidrio-fallback);
+    color: var(--re-texto);
+    border-radius: 18px 18px 18px 6px;
+    border: 1px solid var(--ion-border-color);
+    box-shadow: var(--re-vidrio-sombra);
+  }
+  .leaflet-popup-tip {
+    background: var(--re-vidrio-fallback);
+  }
+  .leaflet-popup-content {
+    margin: 0.75rem 0.9rem;
+    display: grid;
+    gap: 0.25rem;
+    min-width: 150px;
+
+    strong {
+      font: 750 1rem/1.2 var(--re-fuente-display);
+    }
+    span {
+      color: var(--re-texto-suave);
+      font-size: 0.82rem;
+    }
+    button {
+      margin-top: 0.4rem;
+      min-height: 38px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--re-blue-relleno);
+      color: #fff;
+      font: 700 0.85rem/1 var(--re-fuente-texto);
+      cursor: pointer;
+    }
+  }
+}
+
+.leaflet-control-zoom a {
+  background: var(--re-vidrio-fallback) !important;
+  color: var(--re-texto) !important;
+  border-color: var(--ion-border-color) !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(11, 20, 48, 0.7) !important;
+  color: #a9b8d6 !important;
+  font-size: 10px;
+  a {
+    color: #8fe3f0 !important;
+  }
+}
+
+// El mapa a pantalla completa queda bajo la barra de pestañas flotante
+re-mapa.mapa-completo .leaflet-bottom {
+  margin-bottom: calc(92px + var(--ion-safe-area-bottom, 0px));
+}

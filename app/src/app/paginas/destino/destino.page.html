@@ -1,0 +1,147 @@
+<ion-header class="ion-no-border cabecera-flotante">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button class="boton-atras vidrio" defaultHref="/tabs/explorar" text="" icon="arrow-back-outline" aria-label="Volver"></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <!-- Cargando -->
+  <div *ngIf="estado === 'cargando'" class="cargando" aria-busy="true">
+    <ion-skeleton-text [animated]="true" class="sk-portada"></ion-skeleton-text>
+    <div class="pagina">
+      <ion-skeleton-text [animated]="true" style="width: 35%"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" style="width: 75%; height: 28px"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" style="width: 90%"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" style="width: 85%"></ion-skeleton-text>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <main *ngIf="estado === 'error'" class="pagina pagina--error">
+    <div class="vidrio tarjeta-organica">
+      <re-estado-vacio
+        [variante]="error?.esDeRed ? 'sin-red' : 'vacio'"
+        [titulo]="error?.status === 404 ? 'Este destino no está disponible' : 'No pudimos abrir el destino'"
+        [texto]="error?.status === 404 ? 'Puede que lo hayan archivado o que todavía esté en revisión.' : (error?.message ?? '')"
+      >
+        <ion-button *ngIf="error?.status !== 404" (click)="cargar()">Reintentar</ion-button>
+        <ion-button *ngIf="error?.status === 404" class="boton-vidrio" routerLink="/tabs/explorar">Volver al catálogo</ion-button>
+      </re-estado-vacio>
+    </div>
+  </main>
+
+  <ng-container *ngIf="estado === 'listo' && destino as d">
+    <re-portada-destino class="portada borde-ola" [destino]="d" />
+
+    <main class="pagina hoja-detalle">
+      <article class="vidrio tarjeta-organica cabecera">
+        <div class="meta">
+          <span *ngIf="d.categoria as c" class="chip chip--gota"><re-icono [nombre]="icono" />{{ c.nombre }}</span>
+          <re-estado *ngIf="d.estado !== 'PUBLICADO'" [estado]="d.estado" />
+        </div>
+        <h1 class="display display-l">{{ d.nombre }}</h1>
+        <p class="dato-linea"><re-icono nombre="ruta" />{{ d.canton }}, El Oro</p>
+
+        <div class="valoracion">
+          <ng-container *ngIf="d.calificacionPromedio !== null; else sinCalif">
+            <re-calificacion [valor]="d.calificacionPromedio" />
+            <span class="cifra">{{ promedio }} de 5</span>
+          </ng-container>
+          <ng-template #sinCalif><span class="texto-suave">Aún sin calificaciones</span></ng-template>
+        </div>
+
+        <div *ngIf="esDueno" class="mensaje mensaje--info">
+          <re-icono nombre="hoja" />
+          <div>Este destino es tuyo<p>Edítalo o programa salidas desde tu panel.</p></div>
+        </div>
+        <ion-button *ngIf="esDueno" class="boton-vidrio" [routerLink]="['/operador/destino', d.id]">Gestionar destino</ion-button>
+      </article>
+
+      <section class="seccion">
+        <p class="descripcion">{{ d.descripcion }}</p>
+      </section>
+
+      <!-- Ubicación -->
+      <section class="seccion vidrio--ligero tarjeta-organica bloque-vidrio">
+        <div class="seccion__titulo"><h2 class="display">Cómo llegar</h2></div>
+        <p class="dato-linea"><re-icono nombre="brujula" /><span class="cifra">{{ d.coordenadas.lat.toFixed(5) }}, {{ d.coordenadas.lng.toFixed(5) }}</span></p>
+        <div class="fila-acciones">
+          <ion-button class="boton-vidrio" (click)="verEnMapa()"><re-icono nombre="mapa" slot="start" />Ver en el mapa</ion-button>
+          <ion-button fill="outline" color="secondary" (click)="abrirAppMapas()">Abrir en app de mapas</ion-button>
+        </div>
+      </section>
+
+      <!-- Salidas -->
+      <section class="seccion">
+        <div class="seccion__titulo">
+          <h2 class="display">Próximas salidas</h2>
+          <span class="texto-suave">{{ salidas.length || '' }}</span>
+        </div>
+
+        <div *ngIf="errorSalidas" class="mensaje mensaje--error" role="alert">
+          <re-icono nombre="alerta" /><div>{{ errorSalidas }}</div>
+        </div>
+
+        <p *ngIf="!errorSalidas && !salidas.length" class="vacio-salidas texto-suave">
+          No hay salidas programadas por ahora. Vuelve pronto: los operadores publican fechas nuevas cada semana.
+        </p>
+
+        <div class="lista">
+          <article *ngFor="let s of salidas; trackBy: porId" class="salida vidrio--ligero" [class.salida--cerrada]="!s.abiertaAReservas">
+            <div class="salida__fecha">
+              <span class="dia cifra">{{ s.fechaInicio | fecha: 'corta' }}</span>
+              <span class="hora cifra">{{ s.fechaInicio | fecha: 'hora' }}</span>
+            </div>
+            <div class="salida__info">
+              <p class="dato-linea"><re-icono nombre="grupo" />{{ cupos(s.cuposDisponibles) }} de {{ s.capacidad }}</p>
+              <p class="dato-linea"><re-icono nombre="pendiente" />Reservas hasta {{ s.cierreReservas | fecha: 'cortaHora' }}</p>
+            </div>
+            <div class="salida__accion">
+              <ng-container *ngIf="s.abiertaAReservas; else cerrada">
+                <ion-button *ngIf="esVisitante()" size="small" (click)="abrirReserva(s)">Reservar</ion-button>
+                <ion-button *ngIf="!sesion.autenticado()" size="small" class="boton-vidrio" routerLink="/ingresar" [queryParams]="{ volver }">
+                  Ingresa para reservar
+                </ion-button>
+                <span *ngIf="sesion.autenticado() && !esVisitante()" class="nota">Solo visitantes reservan</span>
+              </ng-container>
+              <ng-template #cerrada>
+                <re-estado [estado]="s.estado === 'CANCELADA' ? 'CANCELADA' : 'PENDIENTE'" [texto]="motivoCerrada(s)" />
+              </ng-template>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Reseñas -->
+      <section class="seccion">
+        <div class="seccion__titulo"><h2 class="display">Reseñas</h2></div>
+        <p class="texto-suave">
+          Las reseñas las escriben visitantes que asistieron a una salida.
+          <ng-container *ngIf="d.calificacionPromedio === null">Este destino todavía no tiene reseñas visibles.</ng-container>
+        </p>
+      </section>
+    </main>
+  </ng-container>
+
+  <ion-modal
+    class="hoja-vidrio"
+    [isOpen]="hojaAbierta"
+    [initialBreakpoint]="0.72"
+    [breakpoints]="[0, 0.72, 0.95]"
+    [handle]="true"
+    (didDismiss)="hojaCerrada()"
+  >
+    <ng-template>
+      <re-reservar-hoja
+        *ngIf="reservando && destino"
+        [salida]="reservando"
+        [destino]="destino.nombre"
+        (listo)="reservada($event)"
+        (agotada)="cargarSalidas()"
+        (cerrar)="hojaAbierta = false"
+      />
+    </ng-template>
+  </ion-modal>
+</ion-content>
