@@ -14,7 +14,9 @@ export type EstadoVisible =
   | 'PROGRAMADA'
   | 'PENDIENTE'
   | 'SINCRONIZADA'
-  | 'REQUIERE_CORRECCION';
+  | 'REQUIERE_CORRECCION'
+  | 'VISIBLE'
+  | 'OCULTA';
 
 type Tono = 'mint' | 'cyan' | 'amber' | 'magenta' | 'blue' | 'neutro';
 
@@ -30,6 +32,8 @@ const ESTADOS: Record<EstadoVisible, { texto: string; icono: NombreIcono; tono: 
   PENDIENTE: { texto: 'Pendiente', icono: 'pendiente', tono: 'amber' },
   SINCRONIZADA: { texto: 'Sincronizada', icono: 'sincronizada', tono: 'mint' },
   REQUIERE_CORRECCION: { texto: 'Requiere corrección', icono: 'alerta', tono: 'magenta' },
+  VISIBLE: { texto: 'Visible', icono: 'resena', tono: 'mint' },
+  OCULTA: { texto: 'Oculta', icono: 'cancelada', tono: 'magenta' },
 };
 
 @Component({

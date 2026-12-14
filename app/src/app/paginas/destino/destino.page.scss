@@ -145,3 +145,11 @@
   padding-top: calc(80px + var(--ion-safe-area-top, 0px));
 }
 .boton-itinerario { margin: 0.9rem 0 0; }
+
+.nota-resenas { margin: -0.2rem 0 0.7rem; font-size: 0.88rem; }
+.sk-resena { height: 120px; border-radius: 26px 26px 26px 10px; --background: rgba(var(--re-cyan-rgb), 0.12); margin: 0; }
+.resena { padding: 0.9rem 1rem 1rem; }
+.resena__cabeza { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.resena__autor { font-weight: 700; }
+.resena__fecha { margin: 0.1rem 0 0.4rem; font-size: 0.82rem; }
+.resena__texto { margin: 0; line-height: 1.5; white-space: pre-line; }

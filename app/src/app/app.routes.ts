@@ -59,6 +59,18 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/admin/revision.page').then((m) => m.RevisionPage),
       },
       {
+        path: 'moderacion',
+        canMatch: [conRol('ADMIN')],
+        title: 'Reseñas · Rutas de El Oro',
+        loadComponent: () => import('./paginas/admin/moderacion.page').then((m) => m.ModeracionPage),
+      },
+      {
+        path: 'indicadores',
+        canMatch: [conRol('ADMIN')],
+        title: 'Indicadores · Rutas de El Oro',
+        loadComponent: () => import('./paginas/admin/indicadores.page').then((m) => m.IndicadoresPage),
+      },
+      {
         path: 'perfil',
         title: 'Perfil · Rutas de El Oro',
         loadComponent: () => import('./paginas/perfil/perfil.page').then((m) => m.PerfilPage),

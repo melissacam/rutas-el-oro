@@ -3,7 +3,9 @@ import { Component, EventEmitter, inject, Input, OnInit, Output } from '@angular
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 import { BorradorResena, ColaResenasService, NuevaResena } from '../../core/cola-resenas.service';
+import { ResenasApiService } from '../../core/api/resenas.service';
 import { ErrorApp } from '../../core/errores';
+import { Resena } from '../../core/modelos';
 import { RedService } from '../../core/red.service';
 import { CalificacionComponent } from '../../compartido/calificacion/calificacion.component';
 import { FechaPipe } from '../../compartido/formato';
@@ -21,7 +23,7 @@ export type ObjetivoResena = Omit<NuevaResena, 'calificacion' | 'texto'>;
   imports: [NgIf, ReactiveFormsModule, IonicModule, IconoComponent, CalificacionComponent, FechaPipe],
   template: `
     <form class="hoja" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-      <p class="eyebrow">{{ borrador ? 'Corregir reseña' : 'Tu reseña' }}</p>
+      <p class="eyebrow">{{ editando ? 'Editar reseña publicada' : borrador ? 'Corregir reseña' : 'Tu reseña' }}</p>
       <h2 class="display">{{ objetivo.destinoNombre }}</h2>
       <p *ngIf="objetivo.fechaSalida" class="dato-linea"><re-icono nombre="calendario" />Salida del {{ objetivo.fechaSalida | fecha: 'larga' }}</p>
 
@@ -59,7 +61,12 @@ export type ObjetivoResena = Omit<NuevaResena, 'calificacion' | 'texto'>;
         <ng-template #ayuda><p class="campo__ayuda">Entre 10 y 1000 caracteres.</p></ng-template>
       </div>
 
-      <div *ngIf="!red.enLinea()" class="mensaje mensaje--info" role="status">
+      <div *ngIf="editando && !red.enLinea()" class="mensaje mensaje--aviso" role="status">
+        <re-icono nombre="sinRed" />
+        <div>Sin conexión<p>Editar una reseña ya publicada necesita señal: el cambio se aplica en el servidor.</p></div>
+      </div>
+
+      <div *ngIf="!editando && !red.enLinea()" class="mensaje mensaje--info" role="status">
         <re-icono nombre="pendiente" />
         <div>Sin conexión, no hay problema<p>La guardamos en este teléfono y la enviamos sola cuando vuelva la señal.</p></div>
       </div>
@@ -68,10 +75,10 @@ export type ObjetivoResena = Omit<NuevaResena, 'calificacion' | 'texto'>;
         <re-icono nombre="alerta" /><div>{{ m }}</div>
       </div>
 
-      <ion-button expand="block" type="submit" [disabled]="guardando">
+      <ion-button expand="block" type="submit" [disabled]="guardando || (!!editando && !red.enLinea())">
         <ion-spinner *ngIf="guardando" name="crescent" slot="start"></ion-spinner>
         <re-icono *ngIf="!guardando" nombre="resena" slot="start" />
-        {{ borrador ? 'Guardar corrección y reenviar' : 'Guardar reseña' }}
+        {{ editando ? 'Guardar cambios' : borrador ? 'Guardar corrección y reenviar' : 'Guardar reseña' }}
       </ion-button>
       <ion-button expand="block" fill="clear" color="secondary" type="button" (click)="cerrar.emit()" [disabled]="guardando">Ahora no</ion-button>
     </form>
@@ -90,12 +97,15 @@ export type ObjetivoResena = Omit<NuevaResena, 'calificacion' | 'texto'>;
 })
 export class ResenaHojaComponent implements OnInit {
   private readonly cola = inject(ColaResenasService);
+  private readonly api = inject(ResenasApiService);
   readonly red = inject(RedService);
 
   @Input({ required: true }) objetivo!: ObjetivoResena;
   /** Presente al corregir un borrador rechazado. */
   @Input() borrador: BorradorResena | null = null;
-  @Output() readonly guardada = new EventEmitter<void>();
+  /** Presente al editar una reseña ya publicada (PATCH directo, requiere red). */
+  @Input() editando: Resena | null = null;
+  @Output() readonly guardada = new EventEmitter<Resena | null>();
   @Output() readonly cerrar = new EventEmitter<void>();
 
   readonly form = new FormGroup({
@@ -109,9 +119,8 @@ export class ResenaHojaComponent implements OnInit {
   enviado = false;
 
   ngOnInit(): void {
-    if (this.borrador) {
-      this.form.setValue({ calificacion: this.borrador.calificacion, texto: this.borrador.texto });
-    }
+    const previa = this.editando ?? this.borrador;
+    if (previa) this.form.setValue({ calificacion: previa.calificacion, texto: previa.texto });
   }
 
   get textoCalificacion(): string {
@@ -138,11 +147,18 @@ export class ResenaHojaComponent implements OnInit {
     if (this.form.invalid || calificacion === null) return;
     this.guardando = true;
     try {
+      if (this.editando) {
+        this.guardada.emit(await this.api.editar(this.editando.id, { calificacion, texto: texto.trim() }));
+        return;
+      }
       if (this.borrador) await this.cola.corregir(this.borrador.clientId, { calificacion, texto });
       else await this.cola.encolar({ ...this.objetivo, calificacion, texto });
-      this.guardada.emit();
+      this.guardada.emit(null);
     } catch (e) {
-      this.form.setErrors({ servidor: e instanceof ErrorApp ? e.message : 'No pudimos guardarla.' });
+      const err = e instanceof ErrorApp ? e : null;
+      const campo = err?.detalleDe('texto');
+      if (campo) this.form.controls.texto.setErrors({ servidor: campo });
+      this.form.setErrors({ servidor: err?.message ?? 'No pudimos guardarla.' });
     } finally {
       this.guardando = false;
     }

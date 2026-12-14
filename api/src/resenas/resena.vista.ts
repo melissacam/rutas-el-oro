@@ -7,6 +7,8 @@ export interface ResenaVista {
   destinoId: string;
   /** Nombre visible del visitante. */
   autor: string;
+  /** Solo en la bandeja de moderación. */
+  destino?: { id: string; nombre: string };
   calificacion: number;
   texto: string;
   visible: boolean;

@@ -19,7 +19,7 @@ Caso de estudio de Programación Móvil. Es una app Ionic + Angular para explora
 - [Contrato OpenAPI 3](docs/openapi.yaml). También se sirve en `/api/docs` cuando la API corre.
 - [Sistema visual: paleta, contraste, vidrio y componentes](docs/diseno.md)
 
-## App (avance de la Fase 6)
+## App (avance de la Fase 7)
 
 Con la API corriendo en el puerto 3000:
 
@@ -36,9 +36,9 @@ La app busca la API en `http://<mismo host>:3000/api`. En el emulador Android us
 | Rol | Pantallas |
 |---|---|
 | Sin cuenta | Explorar (filtros por cantón, categoría y texto; scroll infinito), Mapa, detalle con próximas salidas |
-| Visitante | Lo anterior, más reservar (solo en línea, con `Idempotency-Key`), Itinerario (sin conexión, ordenable), Mis reservas (cancelar antes del cierre; reseñas con cola offline) y Perfil |
+| Visitante | Lo anterior, más reservar (solo en línea, con `Idempotency-Key`), Itinerario (sin conexión, ordenable), Mis reservas (cancelar antes del cierre; reseñas con cola offline; editar una reseña publicada, incluso si fue ocultada, y ver el motivo de moderación) y Perfil |
 | Operador | Mis destinos (crear o editar en borrador, coordenadas desde el mapa, enviar a revisión), programar salidas, registrar asistencia |
-| Admin | Bandeja de revisión (publicar, devolver con motivo, archivar) e historial de transiciones |
+| Admin | Revisión (publicar, devolver con motivo, archivar, historial), Reseñas (ocultar con motivo y volver a mostrar) y Cifras (indicadores por cantón y rango de fechas) |
 
 Los guards de rutas solo ocultan pantallas. La API vuelve a validar rol y propiedad en cada operación.
 
@@ -52,6 +52,14 @@ Los guards de rutas solo ocultan pantallas. La API vuelve a validar rol y propie
 | Reservar | No | La hoja lo dice claramente y deshabilita el botón: el cupo solo se garantiza en el servidor |
 
 Los datos locales van en `re:<userId>:…`, así que dos cuentas en el mismo teléfono no ven el itinerario ni las reseñas de la otra (ver [modelo de datos](docs/modelo-datos.md#datos-locales-por-cuenta)). Para probarlo en Chrome: DevTools → Network → Offline. La semilla deja una reserva ASISTIDA de visitante1 en Puyango, sin reseña, para la demostración.
+
+**Reseñas moderadas e indicadores (Fase 7).**
+
+- La ficha de cada destino muestra sus reseñas visibles (5 por página) y la calificación promedio. El promedio se calcula al leer, con una agregación sobre las reseñas visibles. No se guarda en el destino, así que ocultar, mostrar o editar una reseña lo actualiza sin pasos extra.
+- Ocultar (`POST /api/resenas/:id/ocultar`) exige un motivo de al menos 5 caracteres. Es una transición condicional (`visible: true → false`) dentro de una transacción con su registro de auditoría: si dos admins ocultan a la vez, uno recibe 200 y el otro 409 `TRANSICION_INVALIDA`, y queda una sola auditoría. `POST …/mostrar` funciona igual y guarda el motivo anterior en la auditoría.
+- El autor edita con `PATCH /api/resenas/:id`. Una reseña oculta sigue oculta después de editarla: editar no es una vía para saltarse la moderación.
+- `GET /api/admin/indicadores?canton=&desde=&hasta=` cuenta las salidas no canceladas del rango, incluidos los destinos archivados. Devuelve reservas por estado, cupos ocupados (confirmadas + asistidas) sobre capacidad, ocupación, calificación promedio y reseñas visibles. Cuando no hay datos responde `null`, que la app muestra como "Sin datos" en lugar de 0 %. La app envía las fechas como días completos en hora de Ecuador (UTC−5).
+- En la pantalla Cifras, la barra de reservas usa una paleta validada para daltonismo en los temas claro y oscuro. Cada estado lleva también su nombre y su número en una tabla, así que el color nunca es la única señal.
 
 **Aviso de seguridad (dependencias).** `npm audit --omit=dev` reporta vulnerabilidades en Angular 16, que ya no tiene soporte. Las correcciones existen solo en Angular 20 o posterior, y esas versiones no son compatibles con Ionic 7.2.0, que el enunciado exige en versión exacta. Para reducir el riesgo, la app nunca usa `[innerHTML]`, `bypassSecurityTrust*` ni HTML construido con datos de la API o del usuario: todo se muestra con interpolación, que Angular escapa. Los iconos SVG son constantes del código.
 

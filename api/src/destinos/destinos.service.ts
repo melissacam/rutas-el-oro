@@ -6,6 +6,7 @@ import { Categoria } from '../categorias/categoria.schema';
 import { EstadoDestino, escaparRegex, normalizarTexto } from '../common/dominio';
 import { ErrorApi } from '../common/errores';
 import { Pagina, pagina } from '../common/paginacion';
+import { ResenasService } from '../resenas/resenas.service';
 import { Destino } from './destino.schema';
 import { aDestinoVista, DestinoLean, DestinoVista, textoBusqueda } from './destino.vista';
 import {
@@ -30,6 +31,7 @@ export class DestinosService {
   constructor(
     @InjectModel(Destino.name) private readonly destinos: Model<Destino>,
     @InjectModel(Categoria.name) private readonly categorias: Model<Categoria>,
+    private readonly resenas: ResenasService,
   ) {}
 
   // ───────────── Lectura ─────────────
@@ -56,7 +58,7 @@ export class DestinosService {
     const d = await this.buscarLean(id);
     const privilegiado = !!usuario && (usuario.rol === 'ADMIN' || d.operadorId.equals(usuario.id));
     if (d.estado !== 'PUBLICADO' && !privilegiado) throw ErrorApi.noEncontrado('Este destino no está disponible.');
-    return aDestinoVista(d, privilegiado);
+    return this.vista(d, privilegiado);
   }
 
   listarDelOperador(usuario: UsuarioToken, q: OperadorDestinosQuery): Promise<Pagina<DestinoVista>> {
@@ -89,7 +91,7 @@ export class DestinosService {
       historial: [{ de: null, a: 'BORRADOR', actorId: new Types.ObjectId(operador.id), fecha: ahora, motivo: null }],
       busqueda: textoBusqueda(dto.nombre, dto.canton, dto.descripcion),
     });
-    return aDestinoVista(await this.buscarLean(creado._id), true);
+    return this.vista(await this.buscarLean(creado._id), true);
   }
 
   /**
@@ -130,7 +132,7 @@ export class DestinosService {
       )
       .exec();
     if (!actualizado) throw this.noEditable('EN_REVISION');
-    return aDestinoVista(await this.buscarLean(id), true);
+    return this.vista(await this.buscarLean(id), true);
   }
 
   // ───────────── Flujo de publicación ─────────────
@@ -204,7 +206,7 @@ export class DestinosService {
     if (!res) {
       throw ErrorApi.conflicto('TRANSICION_INVALIDA', 'El destino cambió de estado mientras tanto. Recarga e intenta otra vez.');
     }
-    return aDestinoVista(await this.buscarLean(id), true);
+    return this.vista(await this.buscarLean(id), true);
   }
 
   // ───────────── Apoyo ─────────────
@@ -225,11 +227,17 @@ export class DestinosService {
         .exec(),
       this.destinos.countDocuments(filtro).exec(),
     ]);
+    const promedios = await this.resenas.promedios(items.map((d) => d._id));
     return pagina(
-      items.map((d) => aDestinoVista(d, incluirHistorial)),
+      items.map((d) => aDestinoVista(d, incluirHistorial, promedios.get(d._id.toString()) ?? null)),
       total,
       q,
     );
+  }
+
+  private async vista(d: DestinoLean, incluirHistorial: boolean): Promise<DestinoVista> {
+    const promedios = await this.resenas.promedios([d._id]);
+    return aDestinoVista(d, incluirHistorial, promedios.get(d._id.toString()) ?? null);
   }
 
   private async buscarLean(id: Types.ObjectId): Promise<DestinoLean> {

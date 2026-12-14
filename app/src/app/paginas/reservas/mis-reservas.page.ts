@@ -1,12 +1,13 @@
-import { NgFor, NgIf } from '@angular/common';
+import { NgFor, NgIf, NgTemplateOutlet } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonicModule, RefresherCustomEvent } from '@ionic/angular';
 import { AlmacenService } from '../../core/almacen.service';
+import { ResenasApiService } from '../../core/api/resenas.service';
 import { ReservasService } from '../../core/api/reservas.service';
 import { BorradorResena, ColaResenasService } from '../../core/cola-resenas.service';
 import { ErrorApp } from '../../core/errores';
-import { Reserva } from '../../core/modelos';
+import { Resena, Reserva } from '../../core/modelos';
 import { RedService } from '../../core/red.service';
 import { SesionService } from '../../core/sesion.service';
 import { AvisosService } from '../../compartido/avisos.service';
@@ -33,6 +34,7 @@ const CLAVE_CACHE = 'reservas';
   imports: [
     NgIf,
     NgFor,
+    NgTemplateOutlet,
     RouterLink,
     IonicModule,
     IconoComponent,
@@ -163,17 +165,23 @@ const CLAVE_CACHE = 'reservas';
             <re-icono nombre="sincronizada" slot="start" />Reintentar ahora
           </ion-button>
 
-          <div *ngIf="cola.borradores().length; else sinResenas" class="lista">
+          <div *ngIf="cola.borradores().length || otras.length; else sinResenas" class="lista">
             <article *ngFor="let b of cola.borradores(); trackBy: porClientId" class="reserva vidrio--ligero tarjeta-organica" [attr.aria-busy]="cola.enviando() === b.clientId">
               <div class="reserva__cabeza">
-                <re-estado [estado]="b.estado" [texto]="cola.enviando() === b.clientId ? 'Enviando…' : undefined" />
-                <re-calificacion [valor]="b.calificacion" />
+                <re-estado
+                  [estado]="servidor(b)?.visible === false ? 'OCULTA' : b.estado"
+                  [texto]="cola.enviando() === b.clientId ? 'Enviando…' : servidor(b)?.visible === false ? 'Oculta por moderación' : undefined"
+                />
+                <re-calificacion [valor]="servidor(b)?.calificacion ?? b.calificacion" />
               </div>
               <h2 class="display">{{ b.destinoNombre }}</h2>
               <p *ngIf="b.fechaSalida" class="dato-linea"><re-icono nombre="calendario" />Salida del {{ b.fechaSalida | fecha: 'larga' }}</p>
-              <p class="texto-resena">{{ b.texto }}</p>
+              <p class="texto-resena">{{ servidor(b)?.texto ?? b.texto }}</p>
 
               <p *ngIf="b.estado === 'SINCRONIZADA'" class="nota">Sincronizada el {{ b.sincronizadaEn | fecha: 'completa' }}.</p>
+              <ng-container *ngIf="servidor(b) as s">
+                <ng-container *ngTemplateOutlet="moderacion; context: { $implicit: s }"></ng-container>
+              </ng-container>
 
               <ng-container *ngIf="b.estado === 'PENDIENTE'">
                 <p class="nota">
@@ -205,7 +213,29 @@ const CLAVE_CACHE = 'reservas';
                 Quitar de esta lista
               </ion-button>
             </article>
+
+            <!-- Publicadas que no están en la cola de este teléfono (otro dispositivo o copia ya quitada) -->
+            <article *ngFor="let r of otras; trackBy: porIdResena" class="reserva vidrio--ligero tarjeta-organica">
+              <div class="reserva__cabeza">
+                <re-estado [estado]="r.visible ? 'SINCRONIZADA' : 'OCULTA'" [texto]="r.visible ? 'Publicada' : 'Oculta por moderación'" />
+                <re-calificacion [valor]="r.calificacion" />
+              </div>
+              <h2 class="display">{{ nombreDestino(r) }}</h2>
+              <p class="texto-resena">{{ r.texto }}</p>
+              <p class="nota">Publicada el {{ r.createdAt | fecha: 'completa' }}.</p>
+              <ng-container *ngTemplateOutlet="moderacion; context: { $implicit: r }"></ng-container>
+            </article>
           </div>
+
+          <ng-template #moderacion let-s>
+            <div *ngIf="s.ocultamiento as o" class="mensaje mensaje--aviso" role="status">
+              <re-icono nombre="alerta" />
+              <div>No se muestra en la ficha del destino<p>Motivo de moderación: {{ o.motivo }}. Puedes editarla; volver a mostrarla lo decide el equipo de Rutas de El Oro.</p></div>
+            </div>
+            <ion-button size="small" fill="outline" color="secondary" [disabled]="!red.enLinea()" (click)="editar(s)">
+              <re-icono nombre="corregir" slot="start" />Editar
+            </ion-button>
+          </ng-template>
           <ng-template #sinResenas>
             <div class="vidrio tarjeta-organica">
               <re-estado-vacio
@@ -225,10 +255,10 @@ const CLAVE_CACHE = 'reservas';
         [initialBreakpoint]="0.92"
         [breakpoints]="[0, 0.92]"
         [handle]="true"
-        (didDismiss)="objetivo = null; corrigiendo = null"
+        (didDismiss)="objetivo = null; corrigiendo = null; editando = null"
       >
         <ng-template>
-          <re-resena-hoja *ngIf="objetivo" [objetivo]="objetivo" [borrador]="corrigiendo" (guardada)="guardada()" (cerrar)="objetivo = null" />
+          <re-resena-hoja *ngIf="objetivo" [objetivo]="objetivo" [borrador]="corrigiendo" [editando]="editando" (guardada)="guardada($event)" (cerrar)="objetivo = null" />
         </ng-template>
       </ion-modal>
     </ion-content>
@@ -255,6 +285,7 @@ const CLAVE_CACHE = 'reservas';
 })
 export class MisReservasPage {
   private readonly reservas = inject(ReservasService);
+  private readonly resenasApi = inject(ResenasApiService);
   private readonly avisos = inject(AvisosService);
   private readonly almacen = inject(AlmacenService);
   private readonly sesion = inject(SesionService);
@@ -272,6 +303,22 @@ export class MisReservasPage {
 
   objetivo: ObjetivoResena | null = null;
   corrigiendo: BorradorResena | null = null;
+  editando: Resena | null = null;
+  /** Mis reseñas según el servidor (visibilidad y motivo de moderación). Solo con red. */
+  publicadas: Resena[] = [];
+
+  servidor(b: BorradorResena): Resena | null {
+    return this.publicadas.find((r) => r.clientId === b.clientId) ?? null;
+  }
+
+  get otras(): Resena[] {
+    const locales = new Set(this.cola.borradores().map((b) => b.clientId));
+    return this.publicadas.filter((r) => !locales.has(r.clientId));
+  }
+
+  nombreDestino(r: Resena): string {
+    return this.todas.find((x) => x.id === r.reservaId)?.destino?.nombre ?? 'Destino';
+  }
 
   /** Reloj para "Próximo intento en N s". */
   private readonly ahora = signal(Date.now());
@@ -323,6 +370,8 @@ export class MisReservasPage {
     if (!this.todas.length) this.estado = 'cargando';
     try {
       this.todas = await this.reservas.mias();
+      // Secundario: si falla, la cola local sigue mostrándose igual.
+      this.publicadas = await this.resenasApi.mias().catch(() => this.publicadas);
       this.estado = 'listo';
       this.desdeCache = null;
       if (usuarioId) {
@@ -387,10 +436,28 @@ export class MisReservasPage {
     this.objetivo = { reservaId: b.reservaId, destinoId: b.destinoId, destinoNombre: b.destinoNombre, fechaSalida: b.fechaSalida };
   }
 
-  async guardada(): Promise<void> {
+  editar(r: Resena): void {
+    const reserva = this.todas.find((x) => x.id === r.reservaId);
+    this.corrigiendo = null;
+    this.editando = r;
+    this.objetivo = {
+      reservaId: r.reservaId,
+      destinoId: r.destinoId,
+      destinoNombre: reserva?.destino?.nombre ?? 'Destino',
+      fechaSalida: reserva?.salida?.fechaInicio ?? null,
+    };
+  }
+
+  async guardada(editada: Resena | null): Promise<void> {
     this.objetivo = null;
     this.corrigiendo = null;
+    this.editando = null;
     this.vista = 'resenas';
+    if (editada) {
+      this.publicadas = this.publicadas.map((r) => (r.id === editada.id ? editada : r));
+      await this.avisos.mostrar(editada.visible ? 'Cambios guardados.' : 'Cambios guardados. La reseña sigue oculta hasta que moderación la revise.', 'exito');
+      return;
+    }
     await this.avisos.mostrar(
       this.red.enLinea() ? 'Reseña guardada. La estamos enviando.' : 'Reseña guardada en este teléfono. Se enviará cuando vuelva la conexión.',
       'exito',
@@ -411,6 +478,10 @@ export class MisReservasPage {
   }
 
   porId(_: number, r: Reserva): string {
+    return r.id;
+  }
+
+  porIdResena(_: number, r: Resena): string {
     return r.id;
   }
 

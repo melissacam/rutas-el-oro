@@ -124,12 +124,33 @@ export interface Resena {
   reservaId: string;
   destinoId: string;
   autor: string;
+  /** Solo en la bandeja de moderación. */
+  destino?: { id: string; nombre: string };
   calificacion: number;
   texto: string;
   visible: boolean;
   ocultamiento: { actorId: string; fecha: string; motivo: string } | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Indicadores {
+  filtros: { canton: Canton | null; desde: string | null; hasta: string | null };
+  salidas: number;
+  reservasPorEstado: Record<EstadoReserva, number>;
+  cuposOcupados: number;
+  capacidadTotal: number;
+  /** 0–1; null = "Sin datos". */
+  ocupacion: number | null;
+  calificacionPromedio: number | null;
+  resenasVisibles: number;
+}
+
+export interface FiltrosIndicadores {
+  canton: Canton | null;
+  /** YYYY-MM-DD (día local de Guayaquil) o null. */
+  desde: string | null;
+  hasta: string | null;
 }
 
 export interface ResenaEntrada {

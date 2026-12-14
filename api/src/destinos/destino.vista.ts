@@ -44,14 +44,14 @@ export interface DestinoVista {
   imagenes: string[];
   coordenadas: { lat: number; lng: number };
   estado: EstadoDestino;
-  /** Se calcula en la Fase 7 (reseñas visibles); null = "Sin datos". */
+  /** Promedio de reseñas visibles, calculado al leer; null = "Sin datos". */
   calificacionPromedio: number | null;
   historial?: TransicionVista[];
   createdAt: string;
   updatedAt: string;
 }
 
-export function aDestinoVista(d: DestinoLean, incluirHistorial: boolean): DestinoVista {
+export function aDestinoVista(d: DestinoLean, incluirHistorial: boolean, calificacionPromedio: number | null = null): DestinoVista {
   const [lng, lat] = d.ubicacion.coordinates;
   return {
     id: d._id.toString(),
@@ -63,7 +63,7 @@ export function aDestinoVista(d: DestinoLean, incluirHistorial: boolean): Destin
     imagenes: d.imagenes,
     coordenadas: { lat, lng },
     estado: d.estado,
-    calificacionPromedio: null,
+    calificacionPromedio,
     ...(incluirHistorial
       ? {
           historial: d.historial.map((h) => ({

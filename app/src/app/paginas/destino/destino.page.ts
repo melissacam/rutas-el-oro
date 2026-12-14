@@ -4,9 +4,10 @@ import { Router, RouterLink } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { IonicModule } from '@ionic/angular';
 import { CatalogoService } from '../../core/api/catalogo.service';
+import { ResenasApiService } from '../../core/api/resenas.service';
 import { ErrorApp } from '../../core/errores';
 import { ItinerarioService } from '../../core/itinerario.service';
-import { Destino, Reserva, Salida } from '../../core/modelos';
+import { Destino, Resena, Reserva, Salida } from '../../core/modelos';
 import { RedService } from '../../core/red.service';
 import { SesionService } from '../../core/sesion.service';
 import { AvisosService } from '../../compartido/avisos.service';
@@ -41,6 +42,7 @@ export class DestinoPage implements OnInit {
   @Input({ required: true }) id!: string;
 
   private readonly catalogo = inject(CatalogoService);
+  private readonly resenasApi = inject(ResenasApiService);
   private readonly router = inject(Router);
   private readonly avisos = inject(AvisosService);
   readonly sesion = inject(SesionService);
@@ -56,6 +58,12 @@ export class DestinoPage implements OnInit {
   error: ErrorApp | null = null;
   errorSalidas: string | null = null;
   reservando: Salida | null = null;
+  resenas: Resena[] = [];
+  totalResenas = 0;
+  paginaResenas = 0;
+  hayMasResenas = false;
+  cargandoResenas = false;
+  errorResenas: string | null = null;
   /** Separado de `reservando`: la hoja conserva su contenido mientras se anima al cerrarse. */
   hojaAbierta = false;
 
@@ -85,6 +93,7 @@ export class DestinoPage implements OnInit {
       this.estado = 'listo';
       // Si ya está en el itinerario, su copia offline se pone al día.
       void this.itinerario.refrescarDesde(d);
+      void this.cargarResenas(false);
     } catch (e) {
       this.error = e instanceof ErrorApp ? e : null;
       this.estado = 'error';
@@ -93,12 +102,39 @@ export class DestinoPage implements OnInit {
 
   async cargarSalidas(): Promise<void> {
     try {
-      this.salidas = await this.catalogo.salidas(this.id);
+      // Al dueño y al admin la API les da también las pasadas y canceladas (para gestionarlas);
+      // esta ficha es "Próximas salidas", igual para todos.
+      const ahora = Date.now();
+      this.salidas = (await this.catalogo.salidas(this.id)).filter(
+        (s) => s.estado === 'PROGRAMADA' && new Date(s.fechaInicio).getTime() > ahora,
+      );
       this.errorSalidas = null;
       if (this.reservando) this.reservando = this.salidas.find((s) => s.id === this.reservando?.id) ?? this.reservando;
     } catch (e) {
       this.errorSalidas = e instanceof ErrorApp ? e.message : 'No pudimos cargar las salidas.';
     }
+  }
+
+  /** Solo reseñas visibles (la API nunca devuelve las ocultas en este listado). */
+  async cargarResenas(siguiente: boolean): Promise<void> {
+    this.cargandoResenas = true;
+    this.errorResenas = null;
+    try {
+      const p = await this.resenasApi.deDestino(this.id, siguiente ? this.paginaResenas + 1 : 1, 5);
+      const ya = new Set(siguiente ? this.resenas.map((r) => r.id) : []);
+      this.resenas = siguiente ? [...this.resenas, ...p.items.filter((r) => !ya.has(r.id))] : p.items;
+      this.totalResenas = p.total;
+      this.paginaResenas = p.page;
+      this.hayMasResenas = p.hayMas;
+    } catch (e) {
+      this.errorResenas = e instanceof ErrorApp ? e.message : 'No pudimos cargar las reseñas.';
+    } finally {
+      this.cargandoResenas = false;
+    }
+  }
+
+  porIdResena(_: number, r: Resena): string {
+    return r.id;
   }
 
   /** Funciona sin red: el itinerario vive en el teléfono. */

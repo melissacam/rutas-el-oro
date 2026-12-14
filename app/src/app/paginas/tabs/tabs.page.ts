@@ -29,7 +29,14 @@ function pestanasDe(rol: Rol | null): Pestana[] {
     case 'OPERADOR':
       return [{ tab: 'panel', texto: 'Destinos', icono: 'hoja' }, EXPLORAR, MAPA, PERFIL];
     case 'ADMIN':
-      return [{ tab: 'revision', texto: 'Revisión', icono: 'corregir' }, EXPLORAR, MAPA, PERFIL];
+      // Mapa sigue disponible desde la ficha de cada destino ("Ver en el mapa").
+      return [
+        { tab: 'revision', texto: 'Revisión', icono: 'corregir' },
+        { tab: 'moderacion', texto: 'Reseñas', icono: 'resena' },
+        { tab: 'indicadores', texto: 'Cifras', icono: 'lingote' },
+        EXPLORAR,
+        PERFIL,
+      ];
     default:
       return [EXPLORAR, MAPA, { ...PERFIL, texto: 'Ingresar' }];
   }

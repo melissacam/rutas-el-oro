@@ -27,6 +27,15 @@ export class ResenasApiService {
     }
   }
 
+  /** Editar una reseña ya publicada: requiere conexión (no pasa por la cola). */
+  async editar(id: string, cambios: { calificacion?: number; texto?: string }): Promise<Resena> {
+    try {
+      return await firstValueFrom(this.http.patch<Resena>(`${this.api}/resenas/${encodeURIComponent(id)}`, cambios));
+    } catch (e) {
+      throw aErrorApp(e);
+    }
+  }
+
   async mias(): Promise<Resena[]> {
     try {
       return await firstValueFrom(this.http.get<Resena[]>(`${this.api}/resenas/mias`));

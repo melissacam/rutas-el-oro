@@ -910,6 +910,12 @@ components:
         reservaId: { $ref: '#/components/schemas/ObjectId' }
         destinoId: { $ref: '#/components/schemas/ObjectId' }
         autor: { type: string, description: Nombre visible del visitante }
+        destino:
+          type: object
+          description: Solo en GET /admin/resenas (bandeja de moderación)
+          properties:
+            id: { $ref: '#/components/schemas/ObjectId' }
+            nombre: { type: string }
         calificacion: { type: integer }
         texto: { type: string }
         visible: { type: boolean }

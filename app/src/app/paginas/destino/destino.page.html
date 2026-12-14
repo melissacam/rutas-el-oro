@@ -129,11 +129,33 @@
 
       <!-- Reseñas -->
       <section class="seccion">
-        <div class="seccion__titulo"><h2 class="display">Reseñas</h2></div>
-        <p class="texto-suave">
-          Las reseñas las escriben visitantes que asistieron a una salida.
-          <ng-container *ngIf="d.calificacionPromedio === null">Este destino todavía no tiene reseñas visibles.</ng-container>
-        </p>
+        <div class="seccion__titulo">
+          <h2 class="display">Reseñas</h2>
+          <span class="texto-suave">{{ totalResenas || '' }}</span>
+        </div>
+        <p class="texto-suave nota-resenas">Solo las escriben visitantes que asistieron a una salida.</p>
+
+        <div *ngIf="cargandoResenas && !resenas.length" class="lista" aria-busy="true" aria-label="Cargando reseñas">
+          <ion-skeleton-text [animated]="true" class="sk-resena"></ion-skeleton-text>
+        </div>
+        <div *ngIf="errorResenas" class="mensaje mensaje--error" role="alert">
+          <re-icono nombre="alerta" /><div>{{ errorResenas }}</div>
+        </div>
+        <p *ngIf="!cargandoResenas && !errorResenas && !resenas.length" class="texto-suave">Este destino todavía no tiene reseñas visibles.</p>
+
+        <div class="lista">
+          <article *ngFor="let r of resenas; trackBy: porIdResena" class="resena vidrio--ligero tarjeta-organica">
+            <div class="resena__cabeza">
+              <span class="resena__autor">{{ r.autor }}</span>
+              <re-calificacion [valor]="r.calificacion" />
+            </div>
+            <p class="resena__fecha texto-suave">{{ r.createdAt | fecha: 'completa' }}</p>
+            <p class="resena__texto">{{ r.texto }}</p>
+          </article>
+        </div>
+        <ion-button *ngIf="hayMasResenas" fill="clear" color="secondary" [disabled]="cargandoResenas" (click)="cargarResenas(true)">
+          <ion-spinner *ngIf="cargandoResenas" name="crescent" slot="start"></ion-spinner>Ver más reseñas
+        </ion-button>
       </section>
     </main>
   </ng-container>
