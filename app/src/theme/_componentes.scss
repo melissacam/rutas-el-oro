@@ -270,3 +270,28 @@ ion-tab-button.tab-pildora {
 .tab-bar-pildora.vidrio {
   background: var(--re-vidrio-fondo), var(--re-velo-barra);
 }
+
+// Campo de fecha nativo vacío: el WebView de Android lo pinta en blanco (sin "dd/mm/aaaa").
+// Se oculta el texto nativo y se muestra una pista propia, para que "vacío" se lea igual en todas partes.
+.fecha-campo {
+  position: relative;
+  display: grid;
+
+  > input {
+    width: 100%;
+  }
+}
+
+.fecha-campo__vacia {
+  position: absolute;
+  left: calc(0.6rem + 1px);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font: 500 0.92rem var(--re-fuente-texto);
+  color: var(--re-texto-suave);
+}
+
+input.fecha--vacia::-webkit-datetime-edit {
+  color: transparent;
+}

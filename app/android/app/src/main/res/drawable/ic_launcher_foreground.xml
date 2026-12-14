@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ícono propio "lingote" (app/src/app/compartido/icono/iconos.ts) en ámbar
+  (token re-amber), escalado ×2.3 y centrado dentro del lienzo de 108 dp del ícono adaptable.
+  Todo el trazo queda dentro de la zona segura (círculo de 66 dp).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.3"
+        android:scaleY="2.3"
+        android:translateX="26.6"
+        android:translateY="28.9">
+        <path
+            android:fillColor="#33E5A434"
+            android:strokeColor="#E5A434"
+            android:strokeWidth="1.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M3.6,18.4h16.8l-3.1,-7.2H6.7Z" />
+        <path
+            android:strokeColor="#E5A434"
+            android:strokeAlpha="0.55"
+            android:strokeWidth="1.6"
+            android:strokeLineCap="round"
+            android:pathData="M7.6,14.6h8.8" />
+        <path
+            android:strokeColor="#EEC278"
+            android:strokeWidth="1.6"
+            android:strokeLineCap="round"
+            android:pathData="M17.6,3.4v3.2M16,5h3.2M6.4,5.6v2M5.4,6.6h2" />
+    </group>
+</vector>

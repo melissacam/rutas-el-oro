@@ -1,6 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom, Observable, shareReplay } from 'rxjs';
+import { catchError, firstValueFrom, Observable, of, retry, shareReplay, throwError, timer } from 'rxjs';
 import { API_URL } from '../config';
 import { aErrorApp } from '../errores';
 import { Categoria, Destino, FiltrosCatalogo, Pagina, Salida } from '../modelos';
@@ -10,10 +10,22 @@ export class CatalogoService {
   private readonly http = inject(HttpClient);
   private readonly api = inject(API_URL);
 
-  /** Las categorías casi no cambian: una sola petición por sesión de la app. */
-  readonly categorias$: Observable<Categoria[]> = this.http
-    .get<Categoria[]>(`${this.api}/categorias`)
-    .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+  /**
+   * Las categorías casi no cambian: una sola petición por sesión de la app.
+   * Si la app arranca sin red, reintenta con espera creciente (2 s … 30 s) hasta lograrlo;
+   * mientras tanto los filtros se muestran vacíos. Nunca emite error: el `async` pipe lo
+   * relanzaría como error no manejado.
+   */
+  readonly categorias$: Observable<Categoria[]> = this.http.get<Categoria[]>(`${this.api}/categorias`).pipe(
+    retry({
+      delay: (e: unknown, n: number) =>
+        e instanceof HttpErrorResponse && (e.status === 0 || e.status >= 500)
+          ? timer(Math.min(30_000, 2_000 * 2 ** (n - 1)))
+          : throwError(() => e),
+    }),
+    catchError(() => of<Categoria[]>([])),
+    shareReplay({ bufferSize: 1, refCount: false }),
+  );
 
   destinos(f: FiltrosCatalogo, page: number, limit = 10): Observable<Pagina<Destino>> {
     let params = new HttpParams().set('page', page).set('limit', limit);

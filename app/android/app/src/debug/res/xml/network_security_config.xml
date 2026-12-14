@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Solo variante debug: permite http hacia la IP de la PC en la red local para
+  probar en un teléfono físico (la IP cambia de una red a otra, por eso no se
+  puede listar). Este archivo reemplaza al de main/ únicamente en debug.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

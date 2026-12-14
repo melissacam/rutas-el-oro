@@ -62,11 +62,17 @@ const ENTERO = new Intl.NumberFormat('es-EC');
           <div class="fechas">
             <label class="fecha">
               <span>Salidas desde</span>
-              <input type="date" [max]="f.hasta ?? ''" [value]="f.desde ?? ''" (change)="fijar({ desde: $any($event.target).value || null })" />
+              <span class="fecha-campo">
+                <input type="date" [class.fecha--vacia]="!f.desde" [max]="f.hasta ?? ''" [value]="f.desde ?? ''" (change)="fijar({ desde: $any($event.target).value || null })" />
+                <span *ngIf="!f.desde" class="fecha-campo__vacia" aria-hidden="true">Sin límite</span>
+              </span>
             </label>
             <label class="fecha">
               <span>Hasta</span>
-              <input type="date" [min]="f.desde ?? ''" [value]="f.hasta ?? ''" (change)="fijar({ hasta: $any($event.target).value || null })" />
+              <span class="fecha-campo">
+                <input type="date" [class.fecha--vacia]="!f.hasta" [min]="f.desde ?? ''" [value]="f.hasta ?? ''" (change)="fijar({ hasta: $any($event.target).value || null })" />
+                <span *ngIf="!f.hasta" class="fecha-campo__vacia" aria-hidden="true">Sin límite</span>
+              </span>
             </label>
           </div>
           <p *ngIf="errorRango" class="campo__error" role="alert"><re-icono nombre="alerta" />{{ errorRango }}</p>

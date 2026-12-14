@@ -34,6 +34,9 @@ function tonoPin(slug: string | undefined): Tono {
         (abrir)="abrir($event)"
       />
 
+      <!-- Velo bajo la barra de estado: sobre teselas claras los iconos del sistema dejarían de verse. -->
+      <div class="velo-estado" aria-hidden="true"></div>
+
       <div class="panel vidrio" role="status" aria-live="polite">
         <re-icono nombre="mapa" />
         <div>
@@ -47,6 +50,19 @@ function tonoPin(slug: string | undefined): Tono {
   styles: [
     `
       .mapa-completo { position: absolute; inset: 0; }
+      .velo-estado {
+        position: absolute;
+        z-index: 450;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: calc(var(--ion-safe-area-top, 0px) + 20px);
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(11, 20, 48, 0.7), rgba(11, 20, 48, 0));
+      }
+      :host-context(body.tema-claro) .velo-estado {
+        background: linear-gradient(to bottom, rgba(243, 247, 251, 0.85), rgba(243, 247, 251, 0));
+      }
       .panel {
         position: absolute;
         z-index: 500;

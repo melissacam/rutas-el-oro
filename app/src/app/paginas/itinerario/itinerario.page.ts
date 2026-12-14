@@ -77,13 +77,17 @@ import { EstadoVacioComponent } from '../../compartido/vacio/estado-vacio.compon
                   <div *ngIf="!ordenando" class="parada__acciones">
                     <label class="fecha-tentativa">
                       <span>Fecha tentativa</span>
-                      <input
-                        type="date"
-                        [min]="hoy"
-                        [value]="it.fechaTentativa ?? ''"
-                        [attr.aria-label]="'Fecha tentativa para ' + it.snapshot.nombre"
-                        (change)="fijarFecha(it, $any($event.target).value)"
-                      />
+                      <span class="fecha-campo">
+                        <input
+                          type="date"
+                          [class.fecha--vacia]="!it.fechaTentativa"
+                          [min]="hoy"
+                          [value]="it.fechaTentativa ?? ''"
+                          [attr.aria-label]="'Fecha tentativa para ' + it.snapshot.nombre"
+                          (change)="fijarFecha(it, $any($event.target).value)"
+                        />
+                        <span *ngIf="!it.fechaTentativa" class="fecha-campo__vacia" aria-hidden="true">Sin fecha</span>
+                      </span>
                     </label>
                     <ion-button class="quitar" fill="clear" color="danger" (click)="quitar(it)" [attr.aria-label]="'Quitar ' + it.snapshot.nombre + ' del itinerario'">
                       <re-icono nombre="quitar" slot="icon-only" />
